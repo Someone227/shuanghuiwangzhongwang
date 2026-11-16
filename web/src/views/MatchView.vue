@@ -9,6 +9,7 @@ import type { Policy as DomainPolicy } from '@domain/types';
 import { buildPolicyProfile } from '@domain/radar';
 import type { EvaluationResult, Policy, Profile } from '@/lib/api';
 import { evaluatePolicy, getPolicy } from '@/lib/api';
+import { createApplication } from '@/lib/applications';
 import { clearProgress, clearRemoteDraft, isLoggedIn, saveProgress, saveRecord } from '@/lib/auth';
 import { cleanProfile, clearAllDrafts, createEmptyProfile, filledCount } from '@/lib/profile';
 
@@ -57,6 +58,10 @@ const evaluating = ref(false);
 const evaluateError = ref('');
 const stale = ref(false);
 const showNotes = ref(false);
+/** 是否已经把这份政策加入「我的申请」 */
+const tracked = ref(false);
+const tracking = ref(false);
+const trackError = ref('');
 const tab = ref<'report' | 'original'>('report');
 const activeSectionId = ref<string | null>(null);
 const activeQuote = ref('');
@@ -83,6 +88,8 @@ async function load(): Promise<void> {
   try {
     const data = await getPolicy(policyId.value);
     policy.value = data;
+    tracked.value = false;
+    trackError.value = '';
     // 填报的是个人情况：不保留上一次的填写内容，但会带入「政策雷达」里已经填过的画像
     clearAllDrafts();
     if (isLoggedIn.value) void clearRemoteDraft(data.id).catch(() => undefined);
@@ -184,6 +191,25 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown);
   if (progressTimer) clearTimeout(progressTimer);
 });
+
+/**
+ * 把这份政策加入「我的申请」：材料清单与时间节点会一起带过去。
+ * 服务端模式只传政策编号，由后端按政策库补齐；本地模式用当前页面的数据生成。
+ */
+async function handleTrack(): Promise<void> {
+  const current = policy.value;
+  if (!current || tracking.value) return;
+  tracking.value = true;
+  trackError.value = '';
+  try {
+    await createApplication(current);
+    tracked.value = true;
+  } catch (err) {
+    trackError.value = err instanceof Error ? err.message : '加入失败，请稍后重试';
+  } finally {
+    tracking.value = false;
+  }
+}
 
 async function locate(docRef: string, quote: string): Promise<void> {
   activeSectionId.value = docRef;
@@ -322,8 +348,22 @@ async function locate(docRef: string, quote: string): Promise<void> {
           </div>
 
           <template v-if="tab === 'report'">
-            <VerdictReport v-if="result" :result="result" :policy="policy" @locate="locate" />
-            <div v-else class="rounded-2xl border border-dashed border-line-2 bg-surface p-10 text-center">
+            <VerdictReport
+              v-if="result"
+              :result="result"
+              :policy="policy"
+              :tracked="tracked"
+              :tracking="tracking"
+              @locate="locate"
+              @track="handleTrack"
+            />
+            <p
+              v-if="result && trackError"
+              class="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700"
+            >
+              {{ trackError }}
+            </p>
+            <div v-if="!result" class="rounded-2xl border border-dashed border-line-2 bg-surface p-10 text-center">
               <p class="text-base font-medium text-ink-2">还没有判定结果</p>
               <p class="mx-auto mt-2 max-w-sm text-sm text-muted">
                 左侧按政策字段填一下自己的情况，点「开始判定」，就能看到逐条结论、差在哪、以及每条对应的原文条款。

@@ -130,6 +130,18 @@ onMounted(async () => {
           </RouterLink>
 
           <RouterLink
+            to="/applications"
+            class="hidden rounded-full border px-4 py-1.5 text-xs font-medium transition lg:inline-flex"
+            :class="
+              route.path.startsWith('/applications')
+                ? 'border-brand-300 bg-brand-50 text-brand-700'
+                : 'border-line bg-surface text-ink-2 hover:border-brand-300 hover:text-brand-700'
+            "
+          >
+            我的申请
+          </RouterLink>
+
+          <RouterLink
             to="/policies"
             class="rounded-full bg-brand-600 px-4 py-1.5 text-xs font-medium text-on-brand transition hover:bg-brand-700"
           >

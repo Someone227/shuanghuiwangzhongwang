@@ -12,6 +12,7 @@ import { RouterLink, useRouter } from 'vue-router';
 
 import { RADAR_SLOTS, scanBundles, type RadarResult, type RadarSlot } from '@domain/radar';
 import { getRadarData } from '@/lib/api';
+import { fetchApplications, isSettled, type Application } from '@/lib/applications';
 import {
   clearAllData,
   clearProgress,
@@ -29,6 +30,7 @@ const router = useRouter();
 
 const records = ref<JudgementRecord[]>([]);
 const progress = ref<ProgressEntry[]>([]);
+const applications = ref<Application[]>([]);
 const answers = ref<Record<string, unknown>>({});
 const radar = ref<RadarResult | null>(null);
 const radarError = ref('');
@@ -41,6 +43,25 @@ const expandedId = ref<string>('');
 const RADAR_DRAFT_KEY = 'radar-draft-v1';
 
 const roleLabel = computed(() => (currentUser.value?.role === 'demo' ? '演示账号' : '普通账号'));
+
+/** 申请单概览：进行中几份、7 天内要交几份 */
+const applicationSummary = computed(() => {
+  const active = applications.value.filter((item) => !isSettled(item.stage));
+  const soon = active.filter((item) => {
+    if (!item.deadline) return false;
+    const [year, month, day] = item.deadline.split('-').map((part) => Number(part));
+    if (!year || !month || !day) return false;
+    const target = new Date(year, month - 1, day).getTime();
+    const diff = Math.round((target - new Date().setHours(0, 0, 0, 0)) / 86400000);
+    return diff >= 0 && diff <= 7;
+  });
+  const materials = active.reduce((sum, item) => {
+    const total = item.materials.length;
+    const done = item.materials.filter((material) => material.done).length;
+    return sum + (total - done);
+  }, 0);
+  return { total: applications.value.length, active: active.length, soon: soon.length, materials };
+});
 const initial = computed(() => (currentUser.value?.displayName || currentUser.value?.username || '?').slice(0, 1).toUpperCase());
 
 function formatAt(iso: string): string {
@@ -144,9 +165,14 @@ async function load(): Promise<void> {
   loading.value = true;
   error.value = '';
   try {
-    const [recordList, progressList] = await Promise.all([fetchRecords(), fetchProgress()]);
+    const [recordList, progressList, applicationList] = await Promise.all([
+      fetchRecords(),
+      fetchProgress(),
+      fetchApplications(),
+    ]);
     records.value = recordList;
     progress.value = progressList;
+    applications.value = applicationList;
     loadLocalAnswers();
     await loadRadar();
   } catch (err) {
@@ -267,6 +293,30 @@ onMounted(load);
         </div>
         <div class="mt-1 text-xs font-medium text-ink-2">{{ item.label }}</div>
         <div class="mt-0.5 truncate text-[11px] text-faint" :title="item.hint">{{ item.hint }}</div>
+      </div>
+    </section>
+
+    <!-- 我的申请 -->
+    <section class="mt-6 rounded-2xl border border-line bg-surface p-5">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-base font-semibold text-ink">我的申请</h2>
+            <span v-if="applicationSummary.soon > 0" class="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs text-amber-700">
+              {{ applicationSummary.soon }} 份 7 天内截止
+            </span>
+          </div>
+          <p class="mt-1 text-xs text-muted">
+            进行中 {{ applicationSummary.active }} 份 · 已出结果 {{ applicationSummary.total - applicationSummary.active }} 份 ·
+            待备材料 {{ applicationSummary.materials }} 项
+          </p>
+        </div>
+        <RouterLink
+          to="/applications"
+          class="shrink-0 rounded-lg border border-line-2 px-4 py-2 text-sm font-medium text-ink-2 transition hover:border-brand-400 hover:text-brand-700"
+        >
+          {{ applicationSummary.total === 0 ? '去加入第一份申请' : '查看办理进度' }} →
+        </RouterLink>
       </div>
     </section>
 

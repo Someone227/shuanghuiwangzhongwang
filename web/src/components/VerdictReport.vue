@@ -7,10 +7,15 @@ import { VERDICT_META, overallTitle, overallTone } from '@/lib/verdict';
 const props = defineProps<{
   result: EvaluationResult;
   policy: Policy;
+  /** 是否已经加入「我的申请」 */
+  tracked?: boolean;
+  /** 正在提交：按钮置灰，避免重复点 */
+  tracking?: boolean;
 }>();
 
 const emit = defineEmits<{
   (e: 'locate', docRef: string, quote: string): void;
+  (e: 'track'): void;
 }>();
 
 const summary = computed(() => props.result.summary);
@@ -225,6 +230,34 @@ function scrollTo(conditionId: string, docRef: string, quote: string): void {
           <span>{{ step }}</span>
         </li>
       </ul>
+    </section>
+
+    <!-- 加入申请：判定之后的动作，别让它停在「看结论」 -->
+    <section class="rounded-xl border border-line bg-surface p-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h3 class="text-sm font-semibold text-ink">要办这件事，就在这里开工</h3>
+          <p class="mt-0.5 text-xs text-muted">
+            把这份政策的材料清单与时间节点带到「我的申请」，勾材料、盯截止、推进到出结果。
+          </p>
+        </div>
+        <RouterLink
+          v-if="tracked"
+          to="/applications"
+          class="shrink-0 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 transition hover:bg-emerald-100"
+        >
+          已加入，去我的申请 →
+        </RouterLink>
+        <button
+          v-else
+          type="button"
+          :disabled="tracking"
+          class="shrink-0 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-on-brand transition hover:bg-brand-700 disabled:opacity-60"
+          @click="emit('track')"
+        >
+          {{ tracking ? '正在加入…' : '加入我的申请' }}
+        </button>
+      </div>
     </section>
   </div>
 </template>
