@@ -4,6 +4,7 @@ import { currentUser, requireAuth } from '../auth/middleware.js';
 import {
   addRecord,
   clearAllProgress,
+  clearApplications,
   clearDraft,
   clearProgress,
   clearRecords,
@@ -171,10 +172,11 @@ meRouter.delete('/me/progress/:policyId', requireAuth, (req, res) => {
   res.json({ ok: true, data: { cleared: clearProgress(currentUser(res).id, policyId) } });
 });
 
-/** 清空账号下的全部个人数据（判定记录 + 填报进度），用于隐私自查 */
+/** 清空账号下的全部个人数据（判定记录、填报进度、申请单），用于隐私自查 */
 meRouter.delete('/me/data', requireAuth, (req, res) => {
   const userId = currentUser(res).id;
   clearRecords(userId);
   clearAllProgress(userId);
+  clearApplications(userId);
   res.json({ ok: true, data: { cleared: true } });
 });

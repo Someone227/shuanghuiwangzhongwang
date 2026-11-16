@@ -3,6 +3,7 @@ import express from 'express';
 
 import { ensureDemoUser, DEMO_USERNAME } from './auth/users.js';
 import { config } from './config.js';
+import { applicationsRouter } from './routes/applications.js';
 import { authRouter } from './routes/auth.js';
 import { healthRouter } from './routes/health.js';
 import { meRouter } from './routes/me.js';
@@ -16,6 +17,7 @@ app.use(express.json({ limit: '4mb' }));
 app.use('/api', healthRouter);
 app.use('/api', authRouter);
 app.use('/api', meRouter);
+app.use('/api', applicationsRouter);
 app.use('/api', policiesRouter);
 
 app.use((_req, res) => {
