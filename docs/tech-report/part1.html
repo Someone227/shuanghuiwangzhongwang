@@ -16,7 +16,7 @@
       <div class="cover-kpi"><div class="n">32</div><div class="t">份国家级政策<br>原文逐字入库</div></div>
       <div class="cover-kpi"><div class="n">339</div><div class="t">条可判定条件<br>146 个条件组</div></div>
       <div class="cover-kpi"><div class="n">26</div><div class="t">项统一画像槽位<br>横向覆盖 32 份政策</div></div>
-      <div class="cover-kpi"><div class="n">79</div><div class="t">项自动化测试<br>全部本地可复跑</div></div>
+      <div class="cover-kpi"><div class="n">93</div><div class="t">项自动化测试<br>全部本地可复跑</div></div>
     </div>
   </div>
   <div>
@@ -27,7 +27,7 @@
       <b>代码仓库</b>　https://github.com/Someone227/shuanghuiwangzhongwang
     </div>
     <div class="cover-foot">
-      文档版本 v1.0　·　编写日期 2026-10-27　·　对应代码提交 <code>6b13d6c</code>（main 分支）<br>
+      文档版本 v1.1　·　编写日期 2026-11-16　·　对应代码提交 <code>de4ed82</code>（main 分支）<br>
       本文档覆盖：系统架构、核心流程与时序、AI 调用链路、数据来源与风险控制、判定引擎设计、
       质量保障，以及开发全过程的重大版本更新与缺陷修复记录。
     </div>
@@ -50,12 +50,12 @@
     <li class="sub"><span class="num">5.1–5.5</span><span>来源清单、原文清洗、时效性处理、风险清单与对策、合规与隐私</span></li>
     <li><span class="num">06</span><span>判定引擎与横向能力：规则如何做到可解释</span><span class="dots"></span><span class="pg">16</span></li>
     <li class="sub"><span class="num">6.1–6.5</span><span>条件模型、十种操作符、并列通道、四层结论、雷达与日历</span></li>
-    <li><span class="num">07</span><span>页面体系与视觉设计：八个路由与两套主题</span><span class="dots"></span><span class="pg">18</span></li>
+    <li><span class="num">07</span><span>页面体系与视觉设计：九个路由与两套主题</span><span class="dots"></span><span class="pg">18</span></li>
     <li class="sub"><span class="num">7.1–7.4</span><span>路由与页面职责、交互一致性、双主题语义色板、响应式适配</span></li>
-    <li><span class="num">08</span><span>质量保障：79 项测试与可复现的验证方法</span><span class="dots"></span><span class="pg">20</span></li>
+    <li><span class="num">08</span><span>质量保障：93 项测试与可复现的验证方法</span><span class="dots"></span><span class="pg">20</span></li>
     <li class="sub"><span class="num">8.1–8.4</span><span>测试分层、数据契约测试、构建与部署流水线、可视化验收</span></li>
     <li><span class="num">09</span><span>重大版本更新记录</span><span class="dots"></span><span class="pg">22</span></li>
-    <li class="sub"><span class="num">9.1–9.7</span><span>七个里程碑：骨架与引擎 → 政策库扩容 → 账号体系 → 静态部署 → 横向能力 → 体验重构 → 决策回滚</span></li>
+    <li class="sub"><span class="num">9.1–9.8</span><span>八个里程碑：骨架与引擎 → 政策库扩容 → 账号体系 → 静态部署 → 横向能力 → 体验重构 → 决策回滚 → 申请进度闭环</span></li>
     <li><span class="num">10</span><span>缺陷修复记录</span><span class="dots"></span><span class="pg">25</span></li>
     <li class="sub"><span class="num">10.1–10.4</span><span>判定正确性缺陷、体验与工程缺陷、修复方法论、回归保障</span></li>
     <li><span class="num">11</span><span>已知边界、风险与后续规划</span><span class="dots"></span><span class="pg">27</span></li>
@@ -121,13 +121,14 @@
       <tr><td>04</td><td>填自己</td><td>表单字段由政策动态生成，只问这份政策真正用得上的信息；留空不算不符合</td><td>用户</td><td><code>/match/:id</code></td></tr>
       <tr><td>05</td><td>本地判定</td><td>规则引擎在服务端（或浏览器内）逐条求值，输出四类状态与汇总结论</td><td>判定引擎</td><td><code>matcher.ts</code> / <code>evaluate()</code></td></tr>
       <tr><td>06</td><td>回溯原文</td><td>每条结论可点回原文段落，命中的句子高亮；附材料清单与时间节点</td><td>用户</td><td>判定报告 + 政策原文标签页</td></tr>
+      <tr><td>07</td><td>办到哪一步</td><td>一键把这份政策的材料与节点变成申请单：勾材料、推进阶段、盯截止，直到出结果</td><td>用户</td><td><code>/applications</code></td></tr>
     </tbody>
   </table>
-  <p class="tbl-cap"><b>表 1-1</b>　六步链路。前四步产出条件树，后两步产出可回溯结论。</p>
+  <p class="tbl-cap"><b>表 1-1</b>　七步链路。前四步产出条件树，第五、六步产出可回溯结论，第七步把结论接成待办。</p>
 
-  <p>围绕这条主链路，系统还长出了四个横向能力，解决主链路之外的三个问题：<b>不知道该看哪份</b>（政策雷达：26 项画像横向判定 32 份）、
+  <p>围绕这条主链路，系统还长出了四个横向能力与一条延伸链路，解决主链路之外的四个问题：<b>不知道该看哪份</b>（政策雷达：26 项画像横向判定 32 份）、
   <b>不知道什么时候申</b>（年度申报日历：60 个时间节点按月排列）、<b>想把条件看明白再填</b>（政策详情页：条件树 / 材料 / 时间节点 / 原文一页读完）、
-  <b>想换设备接着填</b>（账号体系与个人中心）。</p>
+  <b>想换设备接着填</b>（账号体系与个人中心）；判定之后<b>怕办到一半忘了</b>（申请进度：材料勾选 / 阶段推进 / 截止倒计时）。</p>
 
   <h2 class="sec"><span class="n">1.4</span>一个真实的使用场景</h2>
   <div class="box info">

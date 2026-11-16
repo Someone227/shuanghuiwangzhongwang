@@ -62,7 +62,7 @@
 <section class="chapter">
   <h1 class="ch"><span class="cn">附</span>附录<span class="en">Appendix</span></h1>
 
-  <h2 class="sec"><span class="n">A</span>接口清单（20 个端点）</h2>
+  <h2 class="sec"><span class="n">A</span>接口清单（24 个端点）</h2>
   <p>后端为 Express，全部挂在 <code>/api</code> 前缀下。<b>带「鉴权」标记的接口需要 <code>Authorization: Bearer &lt;token&gt;</code></b>。</p>
   <table class="compact">
     <thead><tr><th style="width:12%">方法</th><th style="width:32%">路径</th><th style="width:10%">鉴权</th><th>说明</th></tr></thead>
@@ -86,7 +86,11 @@
       <tr><td>DELETE</td><td><code>/me/records</code></td><td>✔</td><td>清空判定记录</td></tr>
       <tr><td>GET</td><td><code>/me/progress</code></td><td>✔</td><td>全部填报进度汇总</td></tr>
       <tr><td>PUT</td><td><code>/me/progress/:policyId</code></td><td>✔</td><td>更新进度</td></tr>
-      <tr><td>DELETE</td><td><code>/me/data</code></td><td>✔</td><td><b>一键清空</b>当前账号全部数据（判定记录 + 进度）</td></tr>
+      <tr><td>DELETE</td><td><code>/me/data</code></td><td>✔</td><td><b>一键清空</b>当前账号全部数据（判定记录 + 进度 + 申请单）</td></tr>
+      <tr><td>GET</td><td><code>/me/applications</code></td><td>✔</td><td>申请单列表（最近更新在前，最多 30 张）</td></tr>
+      <tr><td>POST</td><td><code>/me/applications</code></td><td>✔</td><td>从政策库建单：按原文补齐材料与时间节点，默认截止日自动推断</td></tr>
+      <tr><td>PATCH</td><td><code>/me/applications/:id</code></td><td>✔</td><td>更新阶段 / 材料勾选 / 节点勾选 / 备注 / 截止日，阶段变化写操作记录</td></tr>
+      <tr><td>DELETE</td><td><code>/me/applications/:id</code></td><td>✔</td><td>删除单张申请单；不带 <code>:id</code> 时清空全部</td></tr>
     </tbody>
   </table>
   <p class="tbl-cap"><b>表 A-1</b>　接口清单。<code>/policies</code>、<code>/calendar</code>、<code>/radar</code> 三组在静态模式下由预导出 JSON 替代。</p>
@@ -145,7 +149,7 @@ curl http://localhost:8787/api/health
 <span class="c"># 4. 质量校验（本项目每次提交前执行）</span>
 pnpm --filter server typecheck
 pnpm --filter web typecheck
-pnpm --filter server test        <span class="c"># 79 个用例</span>
+pnpm test                        <span class="c"># 93 个用例（根目录脚本转发到 server 包）</span>
 
 <span class="c"># 5. 静态演示版构建与发布</span>
 pnpm --filter server exec tsx scripts/export-static-data.mjs
@@ -157,5 +161,5 @@ pnpm --filter server exec tsx --test src/domain/policies.test.ts</pre>
   <p class="tbl-cap"><b>表 D-1</b>　从零复现的完整命令序列。步骤 2 可跳过，不配置 Key 也能使用全部判定功能。</p>
 
   <p class="small" style="margin-top:22px">本文档由项目仓库 <code>docs/tech-report/</code> 下的 HTML 源文件生成，源文件与代码同仓库、同版本，
-  可与其他提交一起回溯。文档版本 v1.0，对应提交 <code>6b13d6c</code>，生成日期 2026-10-27。</p>
+  可与其他提交一起回溯。文档版本 v1.1，对应提交 <code>de4ed82</code>，生成日期 2026-11-16。</p>
 </section>

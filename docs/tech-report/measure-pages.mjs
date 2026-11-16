@@ -5,7 +5,7 @@ import os from 'node:os';
 
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const PORT = 9335;
-const HTML = 'file:///C:/Users/30516/Desktop/git/docs/tech-report/report.html';
+const HTML = 'file:///C:/Users/30516/Desktop/竞赛/传智杯.git/docs/tech-report/report.html';
 const PROFILE = path.join(os.tmpdir(), 'edge-measure-' + Date.now());
 const FOOT = '<div style="width:100%;padding:0 12mm;font-family:Microsoft YaHei;font-size:7.5pt;color:#8a938e;display:flex;justify-content:space-between;"><span>x</span><span>第 <span class="pageNumber"></span> / <span class="totalPages"></span> 页</span></div>';
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -44,7 +44,7 @@ const countPages = (buf) => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g
     out.push({ idx:i, label:r.result.value, pages });
     console.log(i, pages, r.result.value);
   }
-  fs.writeFileSync(path.join('C:/Users/30516/Desktop/git/docs/tech-report','_measure.json'), JSON.stringify(out,null,2), 'utf8');
+  fs.writeFileSync(path.join('C:/Users/30516/Desktop/竞赛/传智杯.git/docs/tech-report','_measure.json'), JSON.stringify(out,null,2), 'utf8');
 
   await call(ws,'Target.closeTarget',{targetId});
   ws.close(); child.kill();

@@ -48,15 +48,15 @@
   <table class="compact center">
     <thead><tr><th style="width:26%">目录</th><th class="num" style="width:10%">文件数</th><th class="num" style="width:10%">行数</th><th>职责</th></tr></thead>
     <tbody>
-      <tr><td><code>server/src</code></td><td class="num">28</td><td class="num">4958</td><td>领域层（判定引擎、雷达、日历、检索）、存储层、鉴权、路由</td></tr>
-      <tr><td><code>web/src</code></td><td class="num">22</td><td class="num">4846</td><td>8 个页面视图、3 个通用组件、API 封装、登录态、主题</td></tr>
+      <tr><td><code>server/src</code></td><td class="num">32</td><td class="num">4861</td><td>领域层（判定引擎、雷达、日历、检索、截止日推断）、存储层（含申请单）、鉴权、路由</td></tr>
+      <tr><td><code>web/src</code></td><td class="num">24</td><td class="num">5182</td><td>9 个页面视图、3 个通用组件、API 封装、申请单本地兜底、登录态、主题</td></tr>
       <tr><td><code>server/scripts</code></td><td class="num">6</td><td class="num">868</td><td>抽取、清洗、偏移修复、复核落地、静态数据导出</td></tr>
       <tr><td><code>tools</code></td><td class="num">2</td><td class="num">389</td><td>GitHub 同步工具、gh-pages 发布脚本</td></tr>
       <tr><td><code>data/policies</code></td><td class="num">64</td><td class="num">—</td><td>32 份条件树 + 32 份原文（<code>raw/</code>），共 10.2 万字原文</td></tr>
       <tr><td><code>docs/ai-log/policies</code></td><td class="num">32</td><td class="num">—</td><td>每份政策一次抽取的完整请求 / 响应 / token 用量</td></tr>
     </tbody>
   </table>
-  <p class="tbl-cap"><b>表 2-2</b>　代码规模（<code>2026-10-27</code> 统计）。</p>
+  <p class="tbl-cap"><b>表 2-2</b>　代码规模（<code>2026-11-16</code> 统计）。</p>
 
   <h2 class="sec"><span class="n">2.4</span>两种部署形态：同一套引擎，两个宿主</h2>
   <p>纯函数引擎带来一个直接好处：<b>它不需要服务端也能跑</b>。前端在 <code>vite.config.ts</code> 里把 <code>@domain</code>
@@ -68,7 +68,7 @@
       <tr><td>政策数据</td><td>Express 读 <code>data/policies/*.json</code>，<code>GET /api/policies</code></td><td>构建期导出成静态 JSON，浏览器 <code>fetch</code></td></tr>
       <tr><td>判定执行</td><td>服务端 <code>POST /api/policies/:id/evaluate</code></td><td>浏览器内直接调用 <code>evaluate()</code></td></tr>
       <tr><td>政策雷达 / 日历</td><td><code>GET /api/radar</code>、<code>GET /api/calendar</code>（服务端现算）</td><td>预先导出的 <code>radar.json</code>、<code>calendar.json</code></td></tr>
-      <tr><td>账号与判定记录</td><td>✅ 注册登录、跨设备记录、填报进度</td><td>❌ 无账号体系（其余功能完全一致）</td></tr>
+      <tr><td>账号与判定记录</td><td>✅ 注册登录、跨设备记录、填报进度、申请单</td><td>❌ 无账号体系；申请单改存浏览器 localStorage，其余功能完全一致</td></tr>
       <tr><td>密钥</td><td>仅建库脚本需要</td><td>完全不需要</td></tr>
     </tbody>
   </table>
@@ -87,12 +87,13 @@
       <tr><td>AI 调用日志</td><td><code>docs/ai-log/policies/</code></td><td>✅</td><td>含 messages / response / usage，<b>不含请求头与 Key</b></td></tr>
       <tr><td>账号与口令哈希</td><td><code>data/users.json</code></td><td>❌（gitignore）</td><td>scrypt 加盐，首次启动幂等创建演示账号</td></tr>
       <tr><td>判定记录 / 填报进度</td><td><code>data/user-data.json</code></td><td>❌（gitignore）</td><td>只记「判定过哪份、填了几项」，<b>不记填了什么</b></td></tr>
+      <tr><td>申请单（材料 / 阶段 / 备注）</td><td><code>data/user-data.json</code> 的 <code>applications</code>；未登录存 localStorage</td><td>❌（gitignore）</td><td>只记流程状态，<b>不含判定时填写的个人信息</b></td></tr>
       <tr><td>表单填报内容</td><td>页面内存</td><td>❌</td><td>离开或刷新即清空，浏览器与服务端都不落盘</td></tr>
       <tr><td>画像草稿</td><td>浏览器 localStorage</td><td>❌</td><td>只存在用户本机，不上传</td></tr>
       <tr><td>模型密钥</td><td><code>.env</code></td><td>❌（gitignore）</td><td>仅建库脚本读取，运行期代码不引用</td></tr>
     </tbody>
   </table>
-  <p class="tbl-cap"><b>表 2-3</b>　数据边界。填报内容不落盘，实现见提交 <code>11f3a55</code>。</p>
+  <p class="tbl-cap"><b>表 2-3</b>　数据边界。填报内容不落盘，实现见提交 <code>11f3a55</code>；申请单只存流程状态（提交 <code>ded0f87</code>）。</p>
 </section>
 
 <!-- ==================== 第三章 ==================== -->
@@ -158,7 +159,7 @@
   <b>「暂不符合」</b>（存在硬性条件 fail）、<b>「还不能下结论」</b>（存在待补充）。判定报告页尾部固定一行提示：
   结论只反映你填写的信息，最终是否通过仍以学校、主管部门审核为准。</p>
 
-  <h2 class="sec"><span class="n">3.4</span>横向能力：政策雷达与申报日历</h2>
+  <h2 class="sec"><span class="n">3.4</span>横向能力：政策雷达、申报日历与申请进度</h2>
   <div class="two">
     <div>
       <h3 class="sub">政策雷达：一次画像，32 份分层</h3>
@@ -182,6 +183,14 @@
         <li><b>时效</b>：往年一次性节点不混进今年待办，单独折叠为「政策沿革」</li>
       </ol>
     </div>
+  </div>
+
+  <div class="box ok">
+    <div class="h"><span class="tag">申请进度</span>把「能申」接成「办到哪一步」</div>
+    <p>判定与日历回答「够不够格」「什么时候办」，但真正容易掉链子的是「交到哪了」。<code>/applications</code> 以政策为单位建申请单：
+    服务端按原文补齐材料与时间节点，前端逐项勾选即落库；阶段在「准备材料 → 已提交 → 审核中 → 已通过 / 未通过」之间推进，
+    每次推进与回退都写一条操作记录，可还原时间线。截止日由 <code>inferNextDeadline()</code> 从政策时间节点推断——
+    年度节点按今年/明年折算，写死年份且已过期的跳过，相对时限（如「受理之日起 30 个工作日内」）不猜，留给用户自己填。</p>
   </div>
 
   <h2 class="sec"><span class="n">3.5</span>失败路径与降级</h2>

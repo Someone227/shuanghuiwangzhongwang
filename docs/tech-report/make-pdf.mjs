@@ -5,11 +5,11 @@ import os from 'node:os';
 
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const PORT = 9334;
-const HTML = 'file:///C:/Users/30516/Desktop/git/docs/tech-report/report.html';
+const HTML = 'file:///C:/Users/30516/Desktop/竞赛/传智杯.git/docs/tech-report/report.html';
 const OUT = 'C:/Users/30516/Desktop/能申吗-技术文档.pdf';
 const PROFILE = path.join(os.tmpdir(), 'edge-pdftool-' + Date.now());
 const FOOT = '<div style="width:100%;padding:0 14mm;font-family:Microsoft YaHei,sans-serif;font-size:7.5pt;color:#8a938e;display:flex;justify-content:space-between;">'
-  + '<span>能申吗 · 技术设计文档 v1.0</span><span>第 <span class="pageNumber"></span> / <span class="totalPages"></span> 页</span></div>';
+  + '<span>能申吗 · 技术设计文档 v1.1</span><span>第 <span class="pageNumber"></span> / <span class="totalPages"></span> 页</span></div>';
 
 const child = spawn(EDGE, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
   '--disable-extensions', '--remote-debugging-port=' + PORT, '--user-data-dir=' + PROFILE, 'about:blank'],
