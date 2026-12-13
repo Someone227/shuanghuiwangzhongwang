@@ -1,4 +1,14 @@
-import 'dotenv/config';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import dotenv from 'dotenv';
+
+// 先读当前工作目录的 .env（历史行为），再从仓库根目录兜底：
+// 服务端既可能从根目录启动（pnpm dev），也可能从 server/ 启动（pnpm --filter server dev），
+// 改造前后者读不到根目录的 .env，导致 DEEPSEEK_API_KEY 为空、运行期 AI 不可用。
+dotenv.config();
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(HERE, '..', '..', '.env') });
 
 function required(name: string): string {
   const v = process.env[name];

@@ -1,0 +1,355 @@
+/**
+ * Agent 可调用的工具集。
+ *
+ * 三条硬约束（工具描述里也要让模型看见）：
+ * 1. 任何「你能 / 不能申请」的结论只能来自 match_policy（内部调用 matcher.evaluate），
+ *    模型自己说出的结论一律视为幻觉。
+ * 2. 工具执行体只读 data/policies 并调用 domain 纯函数，不发网络请求。
+ * 3. 返回值分两路：summary 给模型（短、可读），data 给前端（可渲染，可能较大）。
+ */
+
+import { buildCalendar } from '../domain/calendar.js';
+import { buildPolicyDetail } from '../domain/detail.js';
+import { evaluate } from '../domain/matcher.js';
+import { scanPolicies } from '../domain/radar.js';
+import { matchScore } from '../domain/search.js';
+import { getPolicy, listAllPolicies } from '../policies/store.js';
+import type { Policy } from '../domain/types.js';
+import type { LlmToolSchema } from './llm.js';
+import type { ToolCallRecord, ToolResultRecord, VerdictPayload } from './types.js';
+
+export const TOOL_SCHEMAS: LlmToolSchema[] = [
+  {
+    type: 'function',
+    function: {
+      name: 'search_policies',
+      description:
+        '按关键词检索政策库（32 份国家级政策）。用于回答「有哪些政策可能和我有关」「什么政策讲助学金/推免」。返回政策 id、标题、类别与命中片段；拿到 id 后再调 get_policy_detail 或 match_policy。',
+      parameters: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: '检索关键词，中文，如「国家助学金」「推免」「基层就业代偿」' },
+          limit: { type: 'number', description: '返回条数，默认 5，最大 10' },
+        },
+        required: ['query'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_policy_detail',
+      description:
+        '读取一份政策的完整条件树：并列通道、条件组、每条条件的要求与原文引用、材料清单、申报时间节点。做判定前必须先调它确认条件。',
+      parameters: {
+        type: 'object',
+        properties: { policyId: { type: 'string', description: '政策 id，来自 search_policies 或用户指定' } },
+        required: ['policyId'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'match_policy',
+      description:
+        '用确定性引擎对一份政策逐条判定（不消耗推理自由度，结论可复现）。必须传入用户已提供的个人情况（键为字段路径，如 education.grade）。返回逐条结论、缺失字段与下一步。这是唯一允许产出「能申 / 不能申」结论的途径。',
+      parameters: {
+        type: 'object',
+        properties: {
+          policyId: { type: 'string', description: '政策 id' },
+          profile: {
+            type: 'object',
+            description: '用户个人情况，键为字段路径（如 education.grade、economy.income）。不知道的字段不要编，留空即可。',
+            additionalProperties: true,
+          },
+        },
+        required: ['policyId'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'radar_match',
+      description:
+        '用 26 项统一画像横向扫描全部 32 份政策，返回分层结果：初筛适合 / 差一点 / 信息不足 / 不符合。用户只说了一句模糊情况、还没锁定具体政策时，先用它摸清范围。',
+      parameters: {
+        type: 'object',
+        properties: {
+          profile: { type: 'object', description: '统一画像槽位，键为槽位路径，值可为字符串/数字/布尔', additionalProperties: true },
+        },
+        required: [],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_calendar',
+      description:
+        '返回申报时间节点（可按政策筛选）。用于回答「什么时候交」「几月份截止」「今年还有哪些节点」。',
+      parameters: {
+        type: 'object',
+        properties: { policyId: { type: 'string', description: '可选，只看某一份政策的时间节点' } },
+        required: [],
+      },
+    },
+  },
+];
+
+export interface ToolContext {
+  /** 用户已经提供的个人情况（跨轮累积） */
+  profile: Record<string, unknown>;
+}
+
+export interface ToolOutcome {
+  record: ToolResultRecord;
+  /** match_policy 成功时附带，供前端渲染确定性判定卡片 */
+  verdict?: VerdictPayload;
+}
+
+function fail(id: string, name: string, message: string, startedAt: number): ToolOutcome {
+  return {
+    record: { id, name, ok: false, summary: message, error: message, durationMs: Date.now() - startedAt },
+  };
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+/** 把政策切成「打分用文本」：标题 + 类别 + 章节标题与开头 + 材料名，避免每份都扫十万字原文 */
+function scorePolicy(policy: Policy, query: string): number {
+  const head = `${policy.title} ${policy.category} ${policy.issuer} ${policy.year}`;
+  const sections = policy.sections.map((s) => `${s.heading} ${s.text.slice(0, 160)}`).join(' ');
+  const materials = policy.materials.map((m) => m.name).join(' ');
+  return Math.max(
+    matchScore(query, head, 'field'),
+    matchScore(query, sections),
+    Math.round(matchScore(query, materials) * 0.8),
+  );
+}
+
+function snippetOf(policy: Policy, query: string): string {
+  for (const section of policy.sections) {
+    const score = matchScore(query, `${section.heading} ${section.text}`);
+    if (score > 0) {
+      const text = section.text.replace(/\s+/g, ' ').trim();
+      return text.length > 90 ? `${text.slice(0, 90)}…` : text;
+    }
+  }
+  return '';
+}
+
+function searchPolicies(query: string, limit: number): Array<{ policy: Policy; score: number; snippet: string }> {
+  return listAllPolicies()
+    .map((policy) => ({ policy, score: scorePolicy(policy, query), snippet: '' }))
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map((item) => ({ ...item, snippet: snippetOf(item.policy, query) }));
+}
+
+function summarizeDetail(policy: Policy): string {
+  const detail = buildPolicyDetail(policy);
+  const lines: string[] = [`《${policy.title}》（${policy.category} · ${policy.issuer} · ${policy.year}）`];
+  lines.push(`条件组 ${detail.groupViews.length} 个，材料 ${detail.materials.length} 项，时间节点 ${detail.deadlines.length} 条。`);
+  if (detail.channelViews.length > 0) {
+    lines.push(`并列通道：${detail.channelViews.map((c) => c.name).join(' / ')}（满足任一即可）。`);
+  }
+  for (const group of detail.groupViews.slice(0, 6)) {
+    const labels = group.conditions.slice(0, 6).map((c) => c.label).join('；');
+    lines.push(`· ${group.name}（${group.logic === 'any' ? '满足任一' : '全部满足'}）：${labels}`);
+  }
+  if (detail.alertNotes.length > 0) lines.push(`注意：${detail.alertNotes.slice(0, 3).join('；')}`);
+  return lines.join('\n');
+}
+
+export async function runTool(call: ToolCallRecord, ctx: ToolContext): Promise<ToolOutcome> {
+  const startedAt = Date.now();
+  const args = call.args;
+  try {
+    switch (call.name) {
+      case 'search_policies': {
+        const query = typeof args.query === 'string' ? args.query.trim() : '';
+        if (!query) return fail(call.id, call.name, '缺少检索关键词 query', startedAt);
+        const limit = Math.min(Math.max(Number(args.limit) || 5, 1), 10);
+        const hits = searchPolicies(query, limit);
+        if (hits.length === 0) {
+          return {
+            record: {
+              id: call.id,
+              name: call.name,
+              ok: true,
+              summary: `「${query}」没有命中任何政策。可以换更口语的关键词（如「助学贷款」「勤工助学」「保研」）。`,
+              durationMs: Date.now() - startedAt,
+            },
+          };
+        }
+        const lines = hits.map((h) => `- ${h.policy.title}（id: ${h.policy.id}，${h.policy.category}）`);
+        return {
+          record: {
+            id: call.id,
+            name: call.name,
+            ok: true,
+            summary: `命中 ${hits.length} 份政策：\n${lines.join('\n')}`,
+            data: {
+              hits: hits.map((h) => ({
+                id: h.policy.id,
+                title: h.policy.title,
+                category: h.policy.category,
+                issuer: h.policy.issuer,
+                year: h.policy.year,
+                score: h.score,
+                snippet: h.snippet,
+              })),
+            },
+            durationMs: Date.now() - startedAt,
+          },
+        };
+      }
+
+      case 'get_policy_detail': {
+        const policyId = typeof args.policyId === 'string' ? args.policyId : '';
+        const policy = policyId ? getPolicy(policyId) : null;
+        if (!policy) return fail(call.id, call.name, `政策 ${policyId || '(空)'} 不存在`, startedAt);
+        const detail = buildPolicyDetail(policy);
+        return {
+          record: {
+            id: call.id,
+            name: call.name,
+            ok: true,
+            summary: summarizeDetail(policy),
+            data: {
+              id: policy.id,
+              title: policy.title,
+              category: policy.category,
+              channels: detail.channelViews.map((c) => ({ id: c.id, name: c.name, description: c.description })),
+              groups: detail.groupViews.map((g) => ({
+                name: g.name,
+                logic: g.logic,
+                conditions: g.conditions.map((c) => ({
+                  label: c.label,
+                  requirement: c.requirement,
+                  quote: c.quote,
+                  required: c.required,
+                })),
+              })),
+              materials: detail.materials.map((m) => ({ name: m.name, required: m.required })),
+              deadlines: detail.deadlines.map((d) => d.label),
+              alertNotes: detail.alertNotes,
+            },
+            durationMs: Date.now() - startedAt,
+          },
+        };
+      }
+
+      case 'match_policy': {
+        const policyId = typeof args.policyId === 'string' ? args.policyId : '';
+        const policy = policyId ? getPolicy(policyId) : null;
+        if (!policy) return fail(call.id, call.name, `政策 ${policyId || '(空)'} 不存在`, startedAt);
+        const profile = { ...ctx.profile, ...asRecord(args.profile) };
+        if (Object.keys(profile).length === 0) {
+          return fail(call.id, call.name, '还没有任何个人情况，先向用户追问关键字段再判定', startedAt);
+        }
+        const result = evaluate(policy, profile);
+        const missing = result.conditions.filter((c) => c.verdict === 'unknown').map((c) => c.label);
+        const failed = result.conditions.filter((c) => c.verdict === 'fail');
+        const verdict: VerdictPayload = {
+          policyId: policy.id,
+          policyTitle: policy.title,
+          overall: result.overall,
+          headline: result.headline,
+          summary: result.summary,
+          missingFields: missing,
+          result,
+        };
+        const lines: string[] = [`《${policy.title}》判定结论：${result.headline}`];
+        lines.push(`通过 ${result.summary.pass} 条，不满足 ${result.summary.fail} 条，待补充 ${result.summary.unknown} 条。`);
+        for (const item of failed.slice(0, 5)) {
+          lines.push(`· 不满足：${item.label}${item.gap ? `（${item.gap}）` : ''}`);
+        }
+        if (missing.length > 0) lines.push(`· 待补充：${missing.slice(0, 8).join('、')}`);
+        return {
+          record: {
+            id: call.id,
+            name: call.name,
+            ok: true,
+            summary: lines.join('\n'),
+            data: verdict,
+            durationMs: Date.now() - startedAt,
+          },
+          verdict,
+        };
+      }
+
+      case 'radar_match': {
+        const profile = { ...ctx.profile, ...asRecord(args.profile) };
+        const result = scanPolicies(listAllPolicies(), profile);
+        const { summary } = result;
+        const eligible = result.items.filter((i) => i.status === 'eligible');
+        const lines: string[] = [
+          `扫描 ${summary.policies} 份政策：初筛适合 ${summary.eligible} 份，差一点 ${summary.near} 份，信息不足 ${summary.incomplete} 份，不符合 ${summary.ineligible} 份。`,
+        ];
+        if (eligible.length > 0) lines.push(`初筛适合：${eligible.slice(0, 6).map((i) => i.title).join('、')}`);
+        if (result.suggestions.length > 0) {
+          lines.push(`先补这些信息最划算：${result.suggestions.slice(0, 3).map((s) => s.slot.label).join('、')}`);
+        }
+        return {
+          record: {
+            id: call.id,
+            name: call.name,
+            ok: true,
+            summary: lines.join('\n'),
+            data: {
+              summary,
+              items: result.items.slice(0, 12).map((i) => ({
+                id: i.policyId,
+                title: i.title,
+                status: i.status,
+                pass: i.pass,
+                fail: i.fail,
+                unknown: i.unknown,
+                blockers: i.blockers,
+              })),
+            },
+            durationMs: Date.now() - startedAt,
+          },
+        };
+      }
+
+      case 'get_calendar': {
+        const policyId = typeof args.policyId === 'string' ? args.policyId.trim() : '';
+        const policies = policyId ? [getPolicy(policyId)].filter((p): p is Policy => p !== null) : listAllPolicies();
+        if (policies.length === 0) return fail(call.id, call.name, `政策 ${policyId} 不存在`, startedAt);
+        const calendar = buildCalendar(policies);
+        const lines = calendar.months.map((m) => `${m.month} 月：${m.events.map((e) => e.label).slice(0, 4).join('、')}`);
+        return {
+          record: {
+            id: call.id,
+            name: call.name,
+            ok: true,
+            summary: `共 ${calendar.stats.totalEvents} 个时间节点，覆盖 ${calendar.stats.monthsCovered} 个月。\n${lines.slice(0, 8).join('\n')}`,
+            data: {
+              stats: calendar.stats,
+              months: calendar.months.slice(0, 12).map((m) => ({ month: m.month, events: m.events.map((e) => e.label) })),
+              semester: calendar.semester.map((e) => e.label),
+              process: calendar.process.map((e) => e.label),
+            },
+            durationMs: Date.now() - startedAt,
+          },
+        };
+      }
+
+      default:
+        return fail(call.id, call.name, `未知工具 ${call.name}`, startedAt);
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return fail(call.id, call.name, `工具执行失败：${message}`, startedAt);
+  }
+}
+
+/** 工具名白名单：模型返回未定义的工具名时直接拒绝，避免误执行 */
+export const TOOL_NAMES = new Set(TOOL_SCHEMAS.map((t) => t.function.name));

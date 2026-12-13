@@ -3,6 +3,7 @@ import express from 'express';
 
 import { ensureDemoUser, DEMO_USERNAME } from './auth/users.js';
 import { config } from './config.js';
+import { agentRouter } from './routes/agent.js';
 import { applicationsRouter } from './routes/applications.js';
 import { authRouter } from './routes/auth.js';
 import { healthRouter } from './routes/health.js';
@@ -19,6 +20,7 @@ app.use('/api', authRouter);
 app.use('/api', meRouter);
 app.use('/api', applicationsRouter);
 app.use('/api', policiesRouter);
+app.use('/api', agentRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ ok: false, error: 'Not Found' });
