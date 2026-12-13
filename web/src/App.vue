@@ -106,6 +106,19 @@ onMounted(async () => {
           </div>
 
           <RouterLink
+            v-if="!isStaticMode"
+            to="/advisor"
+            class="hidden rounded-full border px-4 py-1.5 text-xs font-medium transition sm:inline-flex"
+            :class="
+              route.path.startsWith('/advisor')
+                ? 'border-brand-300 bg-brand-50 text-brand-700'
+                : 'border-line bg-surface text-ink-2 hover:border-brand-300 hover:text-brand-700'
+            "
+          >
+            AI 顾问
+          </RouterLink>
+
+          <RouterLink
             to="/radar"
             class="hidden rounded-full border px-4 py-1.5 text-xs font-medium transition sm:inline-flex"
             :class="

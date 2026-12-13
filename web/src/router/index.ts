@@ -27,6 +27,7 @@ const router = createRouter({
     { path: '/calendar', name: 'calendar', component: () => import('@/views/CalendarView.vue') },
     { path: '/applications', name: 'applications', component: () => import('@/views/ApplicationsView.vue') },
     { path: '/radar', name: 'radar', component: () => import('@/views/RadarView.vue') },
+    { path: '/advisor', name: 'advisor', component: () => import('@/views/AdvisorView.vue') },
     { path: '/match/:id', name: 'match', component: () => import('@/views/MatchView.vue') },
     { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue') },
     {
@@ -47,6 +48,7 @@ const PAGE_TITLES: Record<string, string> = {
   calendar: '申报日历 · 能申吗',
   applications: '我的申请 · 能申吗',
   radar: '政策雷达 · 能申吗',
+  advisor: 'AI 政策顾问 · 能申吗',
   match: '逐条判定 · 能申吗',
   login: '登录 · 能申吗',
   account: '个人中心 · 能申吗',
