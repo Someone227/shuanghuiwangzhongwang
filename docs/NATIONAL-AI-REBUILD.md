@@ -1,0 +1,50 @@
+# 国赛 AI 改造进度（feat/national-ai）
+
+> 最后更新：2026-12-13 18:10 · 分支 `feat/national-ai` · `main` 保持旧版可回滚
+
+## 目标
+
+省赛 75 分（B 组省第 37 名）失分集中在「AI 技术深度 35%」：Agent/RAG/多模态/MCP 四项为零。
+本次改造在不改判定语义（`server/src/domain/*` 零改动）的前提下，补齐这四项。
+
+## 已完成
+
+| 模块 | 内容 | 提交 |
+| --- | --- | --- |
+| D1 Agent 骨架 | 5 工具 + DeepSeek function calling + 两段式循环（决策非流式/生成流式）+ SSE 路由 | `d9c45d5` |
+| D2 修正 | 雷达槽位映射（36 条路径→槽位）、数字归一化、token 事件节流 | `70efabd` |
+| D3 前端 | `/advisor` 对话页：工具卡片、判定卡片、流式渲染、停止/清空 | `b3a02ea` |
+| D4 RAG | 418 块语料 + bge-small-zh（q8）+ 余弦检索 + 混合检索（阈值 0.5）+ 索引入库 | `d7538d0` |
+| D5 MCP | stdio MCP Server，5 工具对外暴露，SDK Client 实测通过 | `3bad7e8` |
+| D6-7 多模态 | 截图 OCR（本地 tesseract，115 字/置信度 90）+ 语音输入（Web Speech API）+ `/import` 页 | `254b23f` |
+
+## 验证基线（下次改动后必须复跑）
+
+- 服务端：`cd server && .\node_modules\.bin\tsc.cmd --noEmit -p tsconfig.json`
+- 测试：`cd server && .\node_modules\.bin\tsx.cmd --test "src/**/*.test.ts"` → 当前 **106 项全过**
+- 前端：`cd web && .\node_modules\.bin\vue-tsc.cmd --noEmit`
+- 端到端：`pnpm dev` 后打开 `http://localhost:5173/advisor`，问「我是大二本科生，家里务农，家庭年收入 3 万，能申请助学金吗」
+
+## 环境说明
+
+- Node 不在系统 PATH，用 DSH 自带：`C:\Users\30516\.dsh\dsh-runtimes\dsh-next-primary-runtime\dependencies\node\bin\node.exe`
+- 模型缓存：`data/rag/models/`（约 40MB，已 gitignore）；重建索引：`pnpm --filter server exec tsx scripts/build-rag-index.ts`
+- `.env` 需要 `DEEPSEEK_API_KEY`（服务端从仓库根目录兜底加载，`config.ts` 已修）
+- 静态版（GitHub Pages）无后端：`/advisor` 与 `/import` 自动降级为提示卡片
+
+## 待办
+
+| 日期 | 任务 |
+| --- | --- |
+| 12/14-12/16 | D8-10 技术文档 v2：AI 章节 3 页 → 8~10 页（Agent 架构、工具表、Prompt、RAG 链路、多模态、降级策略），总页数 ≤30 |
+| 12/17 | D11 README v2：删掉「为什么不用向量库/多 Agent」那段，改成「让 Agent 调用确定性引擎」；补 LICENSE、homepage |
+| 12/18 | D12 演示视频重录（5-8 分钟，含 Agent/RAG/OCR 演示），当晚传 B 站 |
+| 12/19 | D13 全量测试 + 部署验证 + 材料核对 |
+| 12/20 | D14 **提交**（官网个人中心，12/27 15:00 截止） |
+| 12/21-12/27 | 缓冲（B 站审核、意外处理） |
+
+## 关键风险
+
+- 多模态语音输入未在自动化环境验证（需麦克风权限）
+- RAG 阈值 0.5 是按当前 418 块语料实测定的，换语料要重测分布
+- 国赛一等奖需要多模态+交互创新同时到顶，当前改造目标为二等奖（84~89 分区间）
