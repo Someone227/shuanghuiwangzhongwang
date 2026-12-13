@@ -12,6 +12,7 @@ import { buildCalendar } from '../domain/calendar.js';
 import { buildPolicyDetail } from '../domain/detail.js';
 import { evaluate } from '../domain/matcher.js';
 import { RADAR_SLOTS, scanPolicies } from '../domain/radar.js';
+import { searchSemantic } from '../rag/store.js';
 import { matchScore } from '../domain/search.js';
 import { getPolicy, listAllPolicies } from '../policies/store.js';
 import type { Policy } from '../domain/types.js';
@@ -227,6 +228,54 @@ function searchPolicies(query: string, limit: number): Array<{ policy: Policy; s
     .map((item) => ({ ...item, snippet: snippetOf(item.policy, query) }));
 }
 
+/**
+ * 语义检索：给关键词检索补上「口语化问法」这一路。
+ *
+ * 索引缺失、模型没下载、embedding 报错时一律返回空数组，
+ * 由调用方降级成纯关键词检索 —— AI 不可用不能影响检索可用。
+ */
+async function searchPoliciesSemantic(
+  query: string,
+  limit: number,
+): Promise<Array<{ policy: Policy; score: number; snippet: string }>> {
+  let hits: Awaited<ReturnType<typeof searchSemantic>>;
+  try {
+    hits = await searchSemantic(query, limit * 2);
+  } catch {
+    return [];
+  }
+  const best = new Map<string, { policy: Policy; score: number; snippet: string }>();
+  for (const hit of hits) {
+    // 阈值过滤：实测 bge-small-zh 上，相关查询相似度 0.57~0.70、
+    // 完全无关的查询也有 0.36~0.42 的基线，所以 0.5 是本语料的安全分界。
+    // 不设阈值会出现「量子引力补贴」命中「三支一扶」这种离谱结果。
+    if (hit.score < 0.5) continue;
+    const policy = getPolicy(hit.chunk.policyId);
+    if (!policy) continue;
+    const score = Math.round(hit.score * 100);
+    const prev = best.get(policy.id);
+    if (!prev || score > prev.score) {
+      best.set(policy.id, { policy, score, snippet: hit.chunk.text.slice(0, 90) });
+    }
+  }
+  return [...best.values()].slice(0, limit);
+}
+
+/** 合并两路检索结果：同一份政策取更高分，再按分数取前 limit 条 */
+function mergeHits(
+  keywordHits: Array<{ policy: Policy; score: number; snippet: string }>,
+  semanticHits: Array<{ policy: Policy; score: number; snippet: string }>,
+  limit: number,
+): Array<{ policy: Policy; score: number; snippet: string }> {
+  const merged = new Map<string, { policy: Policy; score: number; snippet: string }>();
+  for (const item of [...semanticHits, ...keywordHits]) {
+    const prev = merged.get(item.policy.id);
+    if (!prev || item.score > prev.score) merged.set(item.policy.id, item);
+    else if (!prev.snippet && item.snippet) prev.snippet = item.snippet;
+  }
+  return [...merged.values()].sort((a, b) => b.score - a.score).slice(0, limit);
+}
+
 function summarizeDetail(policy: Policy): string {
   const detail = buildPolicyDetail(policy);
   const lines: string[] = [`《${policy.title}》（${policy.category} · ${policy.issuer} · ${policy.year}）`];
@@ -251,7 +300,9 @@ export async function runTool(call: ToolCallRecord, ctx: ToolContext): Promise<T
         const query = typeof args.query === 'string' ? args.query.trim() : '';
         if (!query) return fail(call.id, call.name, '缺少检索关键词 query', startedAt);
         const limit = Math.min(Math.max(Number(args.limit) || 5, 1), 10);
-        const hits = searchPolicies(query, limit);
+        const keywordHits = searchPolicies(query, limit);
+        const semanticHits = await searchPoliciesSemantic(query, limit);
+        const hits = mergeHits(keywordHits, semanticHits, limit);
         if (hits.length === 0) {
           return {
             record: {

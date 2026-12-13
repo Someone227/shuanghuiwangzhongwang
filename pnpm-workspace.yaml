@@ -2,6 +2,8 @@ packages:
   - web
   - server
 
-# pnpm 11 默认阻止依赖的 postinstall 脚本；esbuild 需要下载平台二进制，显式放行
+# pnpm 11 默认阻止依赖的 postinstall 脚本；需要下载平台二进制的依赖显式放行
 allowBuilds:
   esbuild: true
+  onnxruntime-node: true
+  protobufjs: true

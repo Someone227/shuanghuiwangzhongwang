@@ -43,6 +43,10 @@ data/user-data.json
 data/.auth-secret
 data/*.tmp
 
+# RAG 模型缓存（bge-small-zh 量化模型，约 40MB，首次构建索引时自动下载）
+# 索引文件 data/rag/index.json 需要入库：它让评委克隆后不联网也能检索
+data/rag/models/
+
 # 日志
 *.log
 logs/
