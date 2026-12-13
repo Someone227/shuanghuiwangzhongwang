@@ -11,7 +11,7 @@
 import { buildCalendar } from '../domain/calendar.js';
 import { buildPolicyDetail } from '../domain/detail.js';
 import { evaluate } from '../domain/matcher.js';
-import { scanPolicies } from '../domain/radar.js';
+import { RADAR_SLOTS, scanPolicies } from '../domain/radar.js';
 import { matchScore } from '../domain/search.js';
 import { getPolicy, listAllPolicies } from '../policies/store.js';
 import type { Policy } from '../domain/types.js';
@@ -77,7 +77,13 @@ export const TOOL_SCHEMAS: LlmToolSchema[] = [
       parameters: {
         type: 'object',
         properties: {
-          profile: { type: 'object', description: '统一画像槽位，键为槽位路径，值可为字符串/数字/布尔', additionalProperties: true },
+          slots: {
+            type: 'object',
+            description:
+              '雷达槽位（优先用这个）。可用 key：eduLevel(学历) / grade(年级数字) / enrollYear(入学年份) / schoolType(学校类型) / studyForm(全日制或非全日制) / academicRank(成绩排名前%) / compositeRank(综合排名前%) / excellent(品学兼优) / ethnicity(民族) / nationality(国籍) / age(年龄) / enrollmentStatus(学籍状态) / freshGraduate(是否应届) / graduateYear(毕业年份) / graduatePlan(统招计划) / economicDifficulty(家庭经济困难) / specialGroups(特殊群体) / disabilityLevel(残疾等级) / ruralHukou(农村户籍) / localHukou(本地户籍) / political / honest / lawAbiding / voluntary / militaryService(兵役) / teacherMajor(师范专业)',
+            additionalProperties: true,
+          },
+          profile: { type: 'object', description: '也可以直接传政策字段路径（如 education.level、family.economicDifficulty），工具会自动映射到槽位', additionalProperties: true },
         },
         required: [],
       },
@@ -117,6 +123,76 @@ function fail(id: string, name: string, message: string, startedAt: number): Too
 
 function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+/**
+ * 政策表单字段路径 → 雷达槽位 key。
+ *
+ * 两套命名体系并存：政策条件用点路径（education.level），统一画像用扁平槽位（eduLevel）。
+ * Agent 从用户描述里抽出来的往往是前者，这里收敛成后者，避免 radar 收到一堆匹配不上的键。
+ */
+const RADAR_KEY_MAP: Record<string, string> = {
+  'education.level': 'eduLevel',
+  'student.educationLevel': 'eduLevel',
+  'education.stage': 'eduLevel',
+  'education.degreeLevel': 'eduLevel',
+  'education.grade': 'grade',
+  'student.grade': 'grade',
+  'child.grade': 'grade',
+  'education.enrollYear': 'enrollYear',
+  'education.schoolType': 'schoolType',
+  'student.schoolType': 'schoolType',
+  'school.type': 'schoolType',
+  'education.studyMode': 'studyForm',
+  'student.studyForm': 'studyForm',
+  'academic.rank': 'academicRank',
+  'academic.excellent': 'excellent',
+  'ethnicity': 'ethnicity',
+  'student.nationality': 'nationality',
+  'nationality': 'nationality',
+  'identity.age': 'age',
+  'education.enrollmentStatus': 'enrollmentStatus',
+  'student.isEnrolled': 'enrollmentStatus',
+  'student.status': 'enrollmentStatus',
+  'family.economicDifficulty': 'economicDifficulty',
+  'student.familyFinancialDifficulty': 'economicDifficulty',
+  'family.povertyRegistration': 'economicDifficulty',
+  'family.specialGroupTypes': 'specialGroups',
+  'family.isSpecialGroup': 'specialGroups',
+  'identity.category': 'specialGroups',
+  'disability.level': 'disabilityLevel',
+  'disability.hasCertificate': 'disabilityLevel',
+  'student.lawAbiding': 'lawAbiding',
+  'politics.lawAbiding': 'lawAbiding',
+  'politics.loveSocialistCountry': 'political',
+  'application.voluntary': 'voluntary',
+  'application.truthful': 'voluntary',
+  'militaryService': 'militaryService',
+  'teacherMajor': 'teacherMajor',
+};
+
+const RADAR_KEYS = new Set(RADAR_SLOTS.map((slot) => slot.key));
+const RADAR_KIND = new Map(RADAR_SLOTS.map((slot) => [slot.key, slot.kind] as const));
+
+/** 数字槽位把「大二」「第 2 年」这类说法收敛成 2；其余原样返回 */
+function normalizeSlotValue(key: string, value: unknown): unknown {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (RADAR_KIND.get(key) !== 'number') return value;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
+  if (typeof value !== 'string') return undefined;
+  const digits = value.match(/\d+/);
+  return digits ? Number(digits[0]) : undefined;
+}
+
+function toRadarSlots(input: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [rawKey, rawValue] of Object.entries(input)) {
+    const key = RADAR_KEY_MAP[rawKey] ?? (RADAR_KEYS.has(rawKey) ? rawKey : undefined);
+    if (!key) continue;
+    const value = normalizeSlotValue(key, rawValue);
+    if (value !== undefined) out[key] = value;
+  }
+  return out;
 }
 
 /** 把政策切成「打分用文本」：标题 + 类别 + 章节标题与开头 + 材料名，避免每份都扫十万字原文 */
@@ -285,8 +361,9 @@ export async function runTool(call: ToolCallRecord, ctx: ToolContext): Promise<T
       }
 
       case 'radar_match': {
-        const profile = { ...ctx.profile, ...asRecord(args.profile) };
-        const result = scanPolicies(listAllPolicies(), profile);
+        const merged = { ...ctx.profile, ...asRecord(args.profile), ...asRecord(args.slots) };
+        const slots = toRadarSlots(merged);
+        const result = scanPolicies(listAllPolicies(), slots);
         const { summary } = result;
         const eligible = result.items.filter((i) => i.status === 'eligible');
         const lines: string[] = [

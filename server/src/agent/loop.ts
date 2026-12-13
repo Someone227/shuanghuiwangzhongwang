@@ -59,14 +59,28 @@ export async function runAgent(
   const streamAnswer = async (): Promise<void> => {
     emit({ type: 'status', text: '正在整理结论…' });
     let full = '';
+    let buffer = '';
+    let lastFlush = Date.now();
+    // DeepSeek 的 delta 常按单字返回，直接透传会产生上百个 SSE 事件；
+    // 这里按「攒够 6 字或间隔 40ms」合并，前端渲染更顺，事件数降一个量级。
+    const flush = (force = false): void => {
+      if (!buffer) return;
+      const now = Date.now();
+      if (!force && buffer.length < 6 && now - lastFlush < 40) return;
+      emit({ type: 'token', text: buffer });
+      buffer = '';
+      lastFlush = now;
+    };
     for await (const chunk of chatStream({ messages, signal: options.signal })) {
       if (chunk.type === 'token') {
         full += chunk.text;
-        emit({ type: 'token', text: chunk.text });
+        buffer += chunk.text;
+        flush();
       } else {
         addUsage(usage, chunk.usage);
       }
     }
+    flush(true);
     if (!full.trim()) emit({ type: 'token', text: '（模型没有返回内容，请重试或换一种问法。）' });
     emit({ type: 'done', usage });
   };
