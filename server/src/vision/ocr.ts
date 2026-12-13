@@ -10,13 +10,20 @@
  * 3. 识别文本做一次清洗（去全角空格、合并空行），后续抽取更稳。
  */
 
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { createWorker, type Worker } from 'tesseract.js';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+/** 语言包缓存到 data/vision/tessdata，避免每台机器首次识别时又下载一次、也避免污染 server 目录 */
+const CACHE_DIR = path.resolve(HERE, '..', '..', '..', 'data', 'vision', 'tessdata');
 
 let workerPromise: Promise<Worker> | null = null;
 
 async function getWorker(): Promise<Worker> {
   if (!workerPromise) {
-    workerPromise = createWorker('chi_sim', 1).catch((error: unknown) => {
+    workerPromise = createWorker('chi_sim', 1, { cachePath: CACHE_DIR }).catch((error: unknown) => {
       workerPromise = null;
       throw error;
     });

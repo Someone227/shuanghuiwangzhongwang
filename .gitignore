@@ -47,6 +47,9 @@ data/*.tmp
 # 索引文件 data/rag/index.json 需要入库：它让评委克隆后不联网也能检索
 data/rag/models/
 
+# OCR 语言包缓存（chi_sim.traineddata，约 20MB）
+data/vision/
+
 # 日志
 *.log
 logs/
