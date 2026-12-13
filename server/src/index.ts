@@ -9,6 +9,7 @@ import { authRouter } from './routes/auth.js';
 import { healthRouter } from './routes/health.js';
 import { meRouter } from './routes/me.js';
 import { policiesRouter } from './routes/policies.js';
+import { visionRouter } from './routes/vision.js';
 
 const app = express();
 
@@ -21,6 +22,7 @@ app.use('/api', meRouter);
 app.use('/api', applicationsRouter);
 app.use('/api', policiesRouter);
 app.use('/api', agentRouter);
+app.use('/api', visionRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ ok: false, error: 'Not Found' });

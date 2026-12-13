@@ -5,7 +5,8 @@
  * 页面只做三件事：把用户的话送出去、把 Agent 的事件流渲染出来、把判定卡片摆到显眼位置。
  * 所有资格结论都来自后端 matcher.evaluate（VerdictPayload），这里不参与任何判定。
  */
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 
 import ToolCallCard from '@/components/ToolCallCard.vue';
 import { isStaticMode } from '@/lib/api';
@@ -39,12 +40,65 @@ const examples = [
   '今年还有哪些资助可以申请？什么时候截止？',
 ];
 
+const route = useRoute();
 const turns = ref<Turn[]>([]);
 const input = ref('');
 const busy = ref(false);
 const scroller = ref<HTMLElement | null>(null);
 let seq = 0;
 let controller: AbortController | null = null;
+
+// 语音输入：浏览器原生 Web Speech API（Chrome/Edge 支持中文），不引入任何依赖
+interface SpeechRecognitionLike {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  start: () => void;
+  stop: () => void;
+  onresult: ((event: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onend: (() => void) | null;
+  onerror: (() => void) | null;
+}
+const supportsVoice = ref(false);
+const listening = ref(false);
+let recognition: SpeechRecognitionLike | null = null;
+
+onMounted(() => {
+  const query = route.query.q;
+  if (typeof query === 'string' && query.trim()) input.value = query.trim();
+  const globalWindow = window as unknown as {
+    SpeechRecognition?: new () => SpeechRecognitionLike;
+    webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+  };
+  const SpeechRecognitionCtor = globalWindow.SpeechRecognition ?? globalWindow.webkitSpeechRecognition;
+  if (!SpeechRecognitionCtor) return;
+  supportsVoice.value = true;
+  recognition = new SpeechRecognitionCtor();
+  recognition.lang = 'zh-CN';
+  recognition.continuous = false;
+  recognition.interimResults = true;
+  recognition.onresult = (event) => {
+    let transcript = '';
+    for (let i = event.resultIndex; i < event.results.length; i += 1) {
+      const item = event.results[i]?.[0];
+      if (item?.transcript) transcript += item.transcript;
+    }
+    if (transcript) input.value = transcript;
+  };
+  recognition.onend = () => { listening.value = false; };
+  recognition.onerror = () => { listening.value = false; };
+});
+
+function toggleVoice(): void {
+  if (!recognition) return;
+  if (listening.value) {
+    recognition.stop();
+    listening.value = false;
+    return;
+  }
+  listening.value = true;
+  recognition.start();
+}
 
 const canSend = computed(() => input.value.trim().length > 0 && !busy.value && !isStaticMode);
 
@@ -249,6 +303,21 @@ onBeforeUnmount(stop);
     </div>
 
     <div class="mt-3 flex items-end gap-2">
+      <button
+        v-if="supportsVoice && !isStaticMode"
+        type="button"
+        :title="listening ? '停止语音输入' : '语音输入（普通话）'"
+        :aria-label="listening ? '停止语音输入' : '语音输入'"
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border text-base transition"
+        :class="
+          listening
+            ? 'animate-pulse border-rose-300 bg-rose-50 text-rose-600 dark:border-rose-800 dark:bg-rose-950/30'
+            : 'border-line bg-surface text-ink-2 hover:border-brand-300 hover:text-brand-700'
+        "
+        @click="toggleVoice"
+      >
+        🎤
+      </button>
       <textarea
         v-model="input"
         rows="2"
