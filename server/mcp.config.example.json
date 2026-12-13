@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "neng-shen-ma": {
+      "command": "node",
+      "args": [
+        "<仓库根>\\server\\node_modules\\tsx\\dist\\cli.mjs",
+        "<仓库根>\\server\\src\\mcp\\server.ts"
+      ]
+    }
+  }
+}
