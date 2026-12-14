@@ -27,7 +27,7 @@
       <b>代码仓库</b>　https://github.com/Someone227/shuanghuiwangzhongwang
     </div>
     <div class="cover-foot">
-      文档版本 v1.1　·　编写日期 2026-11-16　·　对应代码提交 <code>de4ed82</code>（main 分支）<br>
+      文档版本 v2.0　·　编写日期 2026-12-14　·　对应代码提交 feat/national-ai 分支<br>
       本文档覆盖：系统架构、核心流程与时序、AI 调用链路、数据来源与风险控制、判定引擎设计、
       质量保障，以及开发全过程的重大版本更新与缺陷修复记录。
     </div>
@@ -40,22 +40,22 @@
   <ol>
     <li><span class="num">01</span><span>项目概述：一个被上万字原文挡住的问题</span><span class="dots"></span><span class="pg">3</span></li>
     <li class="sub"><span class="num">1.1–1.5</span><span>问题、定位、功能全景、使用场景、文档结构</span></li>
-    <li><span class="num">02</span><span>系统架构：一次抽取，处处零 token 判定</span><span class="dots"></span><span class="pg">5</span></li>
+    <li><span class="num">02</span><span>系统架构：确定性判定 + 运行期 AI 顾问</span><span class="dots"></span><span class="pg">5</span></li>
     <li class="sub"><span class="num">2.1–2.5</span><span>总体架构、技术选型、代码地图、双部署形态、数据流边界</span></li>
     <li><span class="num">03</span><span>核心流程与时序：从原文到判定的六步链路</span><span class="dots"></span><span class="pg">8</span></li>
     <li class="sub"><span class="num">3.1–3.5</span><span>建库时序、判定时序、单条判定状态机、雷达与日历流程、失败与降级</span></li>
-    <li><span class="num">04</span><span>AI 调用链路：把大模型关进「建库」这一步</span><span class="dots"></span><span class="pg">11</span></li>
-    <li class="sub"><span class="num">4.1–4.5</span><span>调用架构、提示词设计、结构化输出与校验、调用实测统计、留痕与人工复核</span></li>
+    <li><span class="num">04</span><span>AI 架构：建库期编译 + 运行期顾问</span><span class="dots"></span><span class="pg">11</span></li>
+    <li class="sub"><span class="num">4.1–4.7</span><span>两段式定位、建库期编译、运行期 Agent、RAG 检索、MCP 服务、多模态、成本与降级</span></li>
     <li><span class="num">05</span><span>数据来源与风险控制：政策数据的可信边界</span><span class="dots"></span><span class="pg">14</span></li>
     <li class="sub"><span class="num">5.1–5.5</span><span>来源清单、原文清洗、时效性处理、风险清单与对策、合规与隐私</span></li>
     <li><span class="num">06</span><span>判定引擎与横向能力：规则如何做到可解释</span><span class="dots"></span><span class="pg">16</span></li>
     <li class="sub"><span class="num">6.1–6.5</span><span>条件模型、十种操作符、并列通道、四层结论、雷达与日历</span></li>
-    <li><span class="num">07</span><span>页面体系与视觉设计：九个路由与两套主题</span><span class="dots"></span><span class="pg">18</span></li>
+    <li><span class="num">07</span><span>页面体系与视觉设计：十一个路由与两套主题</span><span class="dots"></span><span class="pg">18</span></li>
     <li class="sub"><span class="num">7.1–7.4</span><span>路由与页面职责、交互一致性、双主题语义色板、响应式适配</span></li>
-    <li><span class="num">08</span><span>质量保障：93 项测试与可复现的验证方法</span><span class="dots"></span><span class="pg">20</span></li>
+    <li><span class="num">08</span><span>质量保障：106 项测试与可复现的验证方法</span><span class="dots"></span><span class="pg">20</span></li>
     <li class="sub"><span class="num">8.1–8.4</span><span>测试分层、数据契约测试、构建与部署流水线、可视化验收</span></li>
     <li><span class="num">09</span><span>重大版本更新记录</span><span class="dots"></span><span class="pg">22</span></li>
-    <li class="sub"><span class="num">9.1–9.8</span><span>八个里程碑：骨架与引擎 → 政策库扩容 → 账号体系 → 静态部署 → 横向能力 → 体验重构 → 决策回滚 → 申请进度闭环</span></li>
+    <li class="sub"><span class="num">9.1–9.8</span><span>八个里程碑：骨架与引擎 → 政策库扩容 → 账号体系 → 静态部署 → 横向能力 → 体验重构 → 决策回滚 → 申请进度闭环 → AI 升级</span></li>
     <li><span class="num">10</span><span>缺陷修复记录</span><span class="dots"></span><span class="pg">25</span></li>
     <li class="sub"><span class="num">10.1–10.4</span><span>判定正确性缺陷、体验与工程缺陷、修复方法论、回归保障</span></li>
     <li><span class="num">11</span><span>已知边界、风险与后续规划</span><span class="dots"></span><span class="pg">27</span></li>
@@ -63,7 +63,7 @@
   </ol>
   <div class="box info" style="margin-top:8mm">
     <div class="h"><span class="tag">阅读提示</span>本文档的数据口径</div>
-    <p>文中所有数字均由仓库代码与数据在 <code>2026-10-27</code> 实际统计得出，统计脚本随文档存放于
+    <p>文中所有数字均由仓库代码与数据在 <code>2026-12-14</code> 实际统计得出，统计脚本随文档存放于
     <code>docs/tech-report/</code>，可复跑复核。政策条款、金额、时间节点均以原文为准；本文档只描述系统如何判定，
     不构成任何政策解释或申请承诺。</p>
   </div>
@@ -90,7 +90,8 @@
     <div class="box ok">
       <div class="h"><span class="tag">机会</span>把「读」变成「算」</div>
       <p>政策条文一旦被拆成「字段 + 操作符 + 阈值」的结构化条件，就可以像代码一样被逐条求值：给一份用户画像，
-      引擎输出每条条件是符合、不符合还是待补充，并给出原文出处。判定由规则引擎完成，不调用模型。</p>
+    引擎输出每条条件是符合、不符合还是待补充，并给出原文出处。判定由规则引擎完成；运行期 AI 顾问只负责理解与追问，
+    它的资格结论同样只能来自规则引擎，不自行生成。</p>
     </div>
   </div>
 
@@ -106,7 +107,8 @@
       <tr><td><b>结论依据</b></td><td>模型生成，无法验证，可能编造</td>
           <td>每条条件绑定 <code>docRef</code> 与原文 <code>quote</code>，页面可点回原文段落并高亮原句；测试断言引文 100% 可在原文中逐字定位</td></tr>
       <tr><td><b>运行成本</b></td><td>每次提问调用大模型，结果不稳定、有 token 成本</td>
-          <td>大模型只在开发期「建库」用一次；用户每次判定都是本地确定性引擎，零 token、断网可跑、结果可复现</td></tr>
+           <td>资格判定始终是本地确定性引擎，零 token、断网可跑、结果可复现；运行期大模型只用于 AI 顾问的理解与追问，
+           不配密钥时自动降级为纯确定性判定</td></tr>
     </tbody>
   </table>
 

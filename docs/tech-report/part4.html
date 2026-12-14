@@ -5,7 +5,7 @@
   <p class="lead">用户的核心问题是「我能不能申、还差什么、什么时候申」。界面结构据此组织：
     先横向摸底，再纵向核对，最后落到材料与时间。</p>
 
-  <h2 class="sec"><span class="n">7.1</span>信息架构：9 个路由</h2>
+  <h2 class="sec"><span class="n">7.1</span>信息架构：11 个路由</h2>
   <table class="compact">
     <thead><tr><th style="width:19%">路由</th><th style="width:16%">页面</th><th style="width:11%">代码行</th><th>核心职责</th></tr></thead>
     <tbody>
@@ -16,11 +16,14 @@
       <tr><td><code>/radar</code></td><td>政策雷达</td><td class="num">583</td><td>26 项共性画像 → 32 份政策四层分层（初筛适合 / 差几项 / 信息不够 / 不符）</td></tr>
       <tr><td><code>/calendar</code></td><td>申报日历</td><td class="num">438</td><td>60 个时间节点按月聚合，标责任方，区分「个人要办」与「学校流程」</td></tr>
       <tr><td><code>/applications</code></td><td>我的申请</td><td class="num">508</td><td>申请单：材料勾选、时间节点勾选、四段阶段推进、截止倒计时与操作记录（未登录也能用，存本机）</td></tr>
+      <tr><td><code>/advisor</code></td><td>AI 顾问</td><td class="num">344</td><td>自然语言对话：Agent 选工具检索/判定，流式回答 + 工具卡片 + 判定卡片；支持语音输入与 <code>?q=</code> 直达</td></tr>
+      <tr><td><code>/import</code></td><td>截图导入</td><td class="num">147</td><td>上传政策截图 → 本地 OCR → 预览/复制文本 → 一键带去 AI 顾问提问</td></tr>
       <tr><td><code>/login</code></td><td>登录注册</td><td class="num">156</td><td>单栏表单，演示账号一键填入</td></tr>
       <tr><td><code>/account</code></td><td>个人中心</td><td class="num">489</td><td>判定记录、填报进度、画像概览、本地数据清除（需登录）</td></tr>
     </tbody>
   </table>
-  <p class="tbl-cap"><b>表 7-1</b>　9 个路由。前 7 个无需登录即可使用，申请单在未登录时自动落浏览器本地。</p>
+  <p class="tbl-cap"><b>表 7-1</b>　11 个路由。前 7 个无需登录即可使用，申请单在未登录时自动落浏览器本地；
+    新增的 AI 顾问与截图导入在静态部署下自动降级为提示卡片，不阻塞判定主线。</p>
 
   <h2 class="sec"><span class="n">7.2</span>三条主线的页面配合</h2>
   <div class="three">
@@ -87,8 +90,8 @@
 
   <p class="lead">质量保障的重点是判定引擎的单元测试，以及「数据与原文是否对得上」的契约测试；UI 测试不在其中。</p>
 
-  <h2 class="sec"><span class="n">8.1</span>测试分层：11 个文件 / 93 个用例</h2>
-  <p>测试用 Node 原生 test runner（<code>tsx --test</code>）运行，不引入 Jest/Vitest，启动快、无额外配置。11 个文件按「一个失败模式一个文件」组织：</p>
+  <h2 class="sec"><span class="n">8.1</span>测试分层：13 个文件 / 106 个用例</h2>
+  <p>测试用 Node 原生 test runner（<code>tsx --test</code>）运行，不引入 Jest/Vitest，启动快、无额外配置。13 个文件按「一个失败模式一个文件」组织：</p>
   <table class="compact">
     <thead><tr><th style="width:22%">测试文件</th><th class="num" style="width:8%">用例</th><th>它守的是什么</th></tr></thead>
     <tbody>
@@ -103,10 +106,13 @@
       <tr><td><code>store.test.ts</code></td><td class="num">8</td><td>用户数据读写：判定记录上限 20 条、进度按政策覆盖、并发写入不丢数据</td></tr>
       <tr><td><code>applications.test.ts</code></td><td class="num">6</td><td>截止日推断：年度节点今年/明年折算、月底折算、过期日期与相对时限不猜</td></tr>
       <tr><td><code>userdata/applications.test.ts</code></td><td class="num">8</td><td>申请单存储：勾选更新、阶段推进留痕、数量与记录上限、账号隔离、删除与清空</td></tr>
+      <tr><td><code>agent/agent.test.ts</code></td><td class="num">9</td><td>工具分派：5 个工具的参数校验、radar 槽位映射、无判定结果时的纠正提醒注入</td></tr>
+      <tr><td><code>rag/rag.test.ts</code></td><td class="num">4</td><td>语料切块完整性、语义/关键词两路检索合并、索引缺失时的降级行为</td></tr>
     </tbody>
   </table>
-  <p class="tbl-cap"><b>表 8-1</b>　11 个测试文件共 93 个用例。断言示例：留空的硬性条件返回 unknown 而不是 fail。</p>
-  <p>运行方式与耗时：<code>pnpm test</code>（根目录转发到 server 包），全部 93 个用例在 2 秒内跑完，因此可以在每次提交前无负担执行。</p>
+  <p class="tbl-cap"><b>表 8-1</b>　13 个测试文件共 106 个用例。断言示例：留空的硬性条件返回 unknown 而不是 fail。</p>
+  <p>运行方式与耗时：<code>pnpm test</code>（根目录转发到 server 包），全部 106 个用例在数秒内跑完（RAG 测试用桩向量，
+    不依赖模型下载），因此可以在每次提交前无负担执行。</p>
 
   <h2 class="sec"><span class="n">8.2</span>契约测试：把「AI 可能错」变成「结构必须对」</h2>
   <p><code>policies.test.ts</code> 是整套测试里最特别的一个：它不测函数，只测<b>数据本身</b>。断言项包括：</p>

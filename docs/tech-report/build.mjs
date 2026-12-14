@@ -55,7 +55,7 @@ function figArch() {
 
   // 运行期
   s.push(txt(12, 128, '运行期 · 用户每次访问', { size: 12, weight: 700, fill: FD }));
-  s.push(txt(708, 128, '零 token · 可离线 · 结果确定', { size: 10, fill: FD, anchor: 'end' }));
+  s.push(txt(708, 128, '判定零 token · 可离线 · 可复现', { size: 10, fill: FD, anchor: 'end' }));
 
   // 浏览器
   s.push(rect(12, 142, 190, 96, { fill: FL, stroke: '#b7dccd' }));
@@ -68,10 +68,10 @@ function figArch() {
   // 服务端
   s.push(rect(240, 142, 190, 96, { fill: '#fff', stroke: '#b7dccd' }));
   s.push(txt(335, 164, 'Express 服务端', { size: 12, weight: 700, anchor: 'middle', fill: FD }));
-  s.push(txt(335, 182, '20 个端点 · /api/*', { size: 10, anchor: 'middle' }));
+  s.push(txt(335, 182, '27 个端点 · /api/*', { size: 10, anchor: 'middle' }));
   s.push(txt(335, 199, '账号 · 记录 · 进度', { size: 10, anchor: 'middle' }));
   s.push(txt(335, 216, '按需鉴权（Bearer）', { size: 9.5, fill: MUT, anchor: 'middle' }));
-  s.push(txt(335, 231, '无会话状态 · 无 AI 调用', { size: 9.5, fill: MUT, anchor: 'middle' }));
+  s.push(txt(335, 231, 'Agent / OCR / MCP（可选）', { size: 9.5, fill: MUT, anchor: 'middle' }));
 
   // 领域层
   s.push(rect(468, 142, 240, 96, { fill: '#fff', stroke: '#b7dccd' }));
@@ -216,53 +216,79 @@ function figEval() {
 /* ============ 图 4 AI 调用边界 ============ */
 function figAI() {
   const s = [];
-  s.push('<svg viewBox="0 0 720 340" xmlns="http://www.w3.org/2000/svg">');
-  s.push(defs([{ id: 'arA', color: A }, { id: 'ar', color: F }]));
+  s.push('<svg viewBox="0 0 720 430" xmlns="http://www.w3.org/2000/svg">');
+  s.push(defs([{ id: 'arA', color: A }, { id: 'ar', color: F }, { id: 'arM', color: '#9aa4a0' }]));
 
-  // 左：开发期
-  s.push(rect(10, 30, 320, 240, { fill: '#fdf9f5', stroke: '#e8c9ae' }));
-  s.push(txt(26, 52, '开发期 · 有 AI', { size: 12, weight: 700, fill: A }));
-  s.push(txt(26, 68, '一次性，可人工复核，可重跑', { size: 9.2, fill: MUT }));
-  const lefts = [
-    ['DeepSeek API', 'deepseek-chat · JSON Output · T=0'],
-    ['抽取脚本', 'extract-policies.mjs · 314 行'],
-    ['结构校验 + 重试', 'schema 校验 · 带错重试 ≤2 次'],
-    ['人工复核', '57 条改动 · review 字段固化'],
+  // 顶部：四类入口
+  s.push(txt(12, 26, '入口', { size: 11, weight: 700, fill: A }));
+  const entries = [
+    ['自然语言对话', '/advisor'],
+    ['政策截图 OCR', '/import'],
+    ['语音输入', 'Web Speech API'],
+    ['MCP 客户端', 'Claude / Cursor'],
   ];
-  lefts.forEach((t, i) => {
-    const y = 84 + i * 44;
-    s.push(rect(26, y, 288, 36, { fill: '#fff', stroke: '#e8c9ae', r: 4 }));
-    s.push(txt(38, y + 15, t[0], { size: 10.5, weight: 600, fill: INK }));
-    s.push(txt(38, y + 29, t[1], { size: 8.8, fill: MUT, mono: false }));
+  entries.forEach((t, i) => {
+    const x = 60 + i * 164;
+    s.push(rect(x, 8, 152, 36, { fill: '#fff', stroke: '#e8c9ae', r: 4 }));
+    s.push(txt(x + 76, 23, t[0], { size: 10, weight: 600, anchor: 'middle' }));
+    s.push(txt(x + 76, 37, t[1], { size: 8.6, fill: MUT, anchor: 'middle' }));
   });
 
-  // 右：运行期
-  s.push(rect(390, 30, 320, 240, { fill: '#f6fbf8', stroke: '#b7dccd' }));
-  s.push(txt(406, 52, '运行期 · 零 AI', { size: 12, weight: 700, fill: FD }));
-  s.push(txt(406, 68, '用户每次访问，结论必须确定', { size: 9.2, fill: MUT }));
-  const rights = [
-    ['浏览器', '读预置 JSON · 内存内判定'],
-    ['Express API', 'POST /policies/:id/evaluate'],
-    ['matcher 纯函数', '不 import 任何 AI SDK'],
-    ['政策条件树', '构建期固定，运行期只读'],
+  // Agent 框
+  s.push(rect(12, 56, 696, 74, { fill: '#fdf9f5', stroke: '#e8c9ae' }));
+  s.push(txt(26, 76, 'Agent 循环 · server/src/agent/loop.ts', { size: 11.5, weight: 700, fill: A }));
+  s.push(txt(26, 92, 'DeepSeek function calling：决策段非流式 → 选工具 → 观察结果 → 下一轮；最多 5 轮', { size: 9.4, fill: INK }));
+  s.push(txt(26, 108, '硬约束：资格结论只能来自 match_policy；没拿到判定结果就想下结论时，代码层注入提醒打回重来', { size: 9.4, fill: MUT }));
+  s.push(txt(26, 122, '流式生成：逐 token 输出，按「6 字或 40ms」合并事件', { size: 9.4, fill: MUT }));
+
+  // 工具层：5 个工具
+  s.push(txt(12, 152, '工具层（全部为只读操作）', { size: 11, weight: 700, fill: FD }));
+  const tools = [
+    ['search_policies', '关键词 + RAG'],
+    ['get_policy_detail', '条件树'],
+    ['match_policy', '逐条判定 ★'],
+    ['radar_match', '32 份横判'],
+    ['get_calendar', '时间节点'],
   ];
-  rights.forEach((t, i) => {
-    const y = 84 + i * 44;
-    s.push(rect(406, y, 288, 36, { fill: '#fff', stroke: '#b7dccd', r: 4 }));
-    s.push(txt(418, y + 15, t[0], { size: 10.5, weight: 600, fill: INK }));
-    s.push(txt(418, y + 29, t[1], { size: 8.8, fill: MUT }));
+  tools.forEach((t, i) => {
+    const x = 12 + i * 140;
+    s.push(rect(x, 160, 128, 40, { fill: '#fff', stroke: '#b7dccd', r: 4 }));
+    s.push(txt(x + 64, 176, t[0], { size: 8.6, weight: 600, anchor: 'middle', mono: true }));
+    s.push(txt(x + 64, 192, t[1], { size: 8.6, fill: MUT, anchor: 'middle' }));
   });
+  s.push(arw(360, 130, 360, 158, { color: A, marker: 'arA' }));
 
-  // 中间防火墙
-  s.push('<line x1="360" y1="24" x2="360" y2="286" stroke="' + A + '" stroke-width="1.6" stroke-dasharray="6 5"/>');
-  s.push('<rect x="318" y="4" width="86" height="22" rx="11" fill="' + A + '"/>');
-  s.push(txt(361, 19, '运行期防火墙', { size: 9.6, weight: 700, fill: '#fff', anchor: 'middle' }));
-  s.push(txt(361, 300, '构建产物', { size: 9, fill: A, anchor: 'middle', weight: 600 }));
-  s.push(arw(332, 158, 388, 158, { color: A, marker: 'arA', sw: 1.6 }));
+  // RAG 侧框（search_policies 下方）
+  s.push(rect(12, 212, 128, 92, { fill: '#f4f8fb', stroke: '#c9d8e8' }));
+  s.push(txt(76, 230, 'RAG 语义检索', { size: 9.6, weight: 700, anchor: 'middle', fill: '#2c5f8a' }));
+  ['418 块语料', 'bge-small-zh 本地编码', '阈值 0.5 · 离线可用'].forEach((t, i) => {
+    s.push(txt(76, 250 + i * 14, t, { size: 8.4, fill: MUT, anchor: 'middle' }));
+  });
+  s.push(arw(76, 210, 76, 202, { color: '#2c5f8a', marker: 'arM' }));
 
-  // 底部说明
-  s.push(rect(10, 306, 700, 26, { fill: SOFT, stroke: L, r: 4 }));
-  s.push(txt(24, 323, '效果：用户无论判定多少份政策、多少次，消耗 token 恒为 0；断网可用；结论可复现、可被单元测试覆盖', { size: 9.4, fill: INK }));
+  // 领域层
+  s.push(rect(156, 212, 552, 92, { fill: '#f6fbf8', stroke: '#b7dccd' }));
+  s.push(txt(172, 230, '确定性领域层（纯函数 · 判定引擎原样保留）', { size: 11, weight: 700, fill: FD }));
+  ['matcher：10 种操作符逐条求值（match_policy 与判定页共用同一函数）',
+   'radar：26 项画像四层分层 · calendar：时间节点聚合 · detail：原文回链'].forEach((t, i) => {
+    s.push(txt(172, 250 + i * 16, t, { size: 9.4, fill: INK }));
+  });
+  s.push(txt(172, 288, 'data/policies/*.json（339 条条件 · 每条可回链原文）', { size: 9.4, fill: MUT }));
+  s.push(arw(360, 202, 360, 210, { color: F }));
+  s.push(arw(452, 202, 452, 210, { color: F }));
+  s.push(arw(592, 202, 592, 210, { color: F }));
+
+  // 底部输出
+  s.push(rect(12, 316, 696, 52, { fill: SOFT, stroke: L, r: 4 }));
+  s.push(txt(26, 336, '输出：流式回答 + 判定卡片（VerdictPayload）', { size: 10.5, weight: 700, fill: INK }));
+  s.push(txt(26, 356, '判定卡片来自 matcher.evaluate 的结构化结果；模型只负责复述，不负责下结论', { size: 9.2, fill: MUT }));
+  s.push(arw(432, 306, 432, 314, { color: F }));
+
+  // 底部成本条
+  s.push(rect(12, 378, 696, 40, { fill: '#fff', stroke: '#e6ebe6', r: 4 }));
+  s.push(txt(26, 396, '成本：建库一次性 37 次调用 ≈ 1 元以内 · Agent 对话每次约 1~3 分钱 · RAG / OCR / 语音本地 0 费用', { size: 9.4, fill: MUT }));
+  s.push(txt(26, 412, '降级链：无 Key → 503 提示；无索引/模型 → 关键词兜底；静态版 → 页面降级为提示卡片', { size: 9.4, fill: MUT }));
+
   s.push('</svg>');
   return s.join('');
 }
@@ -277,7 +303,7 @@ const figs = {
   'FIG:ARCH': { svg: figArch(), cap: '<b>图 2-1</b>　总体架构：建库期（有 AI）产出条件树，运行期（零 AI）只读该产物。' },
   'FIG:PIPELINE': { svg: figPipeline(), cap: '<b>图 3-1</b>　建库链路五步：原文 → 清洗 → 抽取 → 校验 → 人审。' },
   'FIG:EVAL': { svg: figEval(), cap: '<b>图 3-2</b>　判定数据流：profile 经逐条求值、组内合并、通道合并，输出结论与证据。' },
-  'FIG:AI': { svg: figAI(), cap: '<b>图 4-1</b>　AI 调用边界：大模型只出现在左侧开发期，右侧运行期不 import 任何 AI 依赖。' },
+  'FIG:AI': { svg: figAI(), cap: '<b>图 4-1</b>　运行期 AI 架构：Agent 循环调用 5 个只读工具，资格结论由确定性领域层产出。' }
 };
 
 for (const [key, f] of Object.entries(figs)) {

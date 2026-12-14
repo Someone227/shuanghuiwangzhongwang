@@ -14,8 +14,8 @@
         <td>已在 notes 标注【现行标准】并在判定页展示；但无法保证实时同步官方更新</td></tr>
       <tr><td><b>静态版无账号</b></td><td>gh-pages 上不能注册登录，判定记录与进度不跨设备</td>
         <td>静态站没有服务端；演示与真机使用走同一套判定引擎，仅账号能力缺失</td></tr>
-      <tr><td><b>不做图片识别</b></td><td>不能拍照识别证书、成绩单</td>
-        <td>所用模型（DeepSeek）当前不支持图像输入；强行做会引入不可控的识别误差</td></tr>
+      <tr><td><b>OCR 只识别政策文本</b></td><td>截图导入支持印刷体政策文本；不做成绩单、证书的防伪识别</td>
+        <td>识别结果只作为提问素材，判定仍以官方原文数据为准；防伪判定超出产品边界</td></tr>
       <tr><td><b>主观条件靠自述</b></td><td>「家庭经济困难」「品行端正」由用户自己填是/否</td>
         <td>这类判断本就只能由学校评审环节认定，产品只能如实呈现，不能替用户下结论</td></tr>
       <tr><td><b>数据存储为单机 JSON</b></td><td>账号与用户数据存在 <code>data/*.json</code>，无数据库、无并发控制</td>
@@ -29,7 +29,7 @@
   <h2 class="sec"><span class="n">11.2</span>已知技术债</h2>
   <ul>
     <li><code>radar.ts</code> 顶部注释仍写「21 个抽取槽位」，实际已扩到 <b>26 项</b>（<code>RADAR_SLOTS</code> 与界面均为 26）——注释未同步。</li>
-    <li>README 中「70 个单元测试」的表述已过时，当前为 <b>79</b> 个用例。</li>
+    <li>README 中「70 个单元测试」的表述已过时，当前为 <b>106</b> 个用例（含 Agent 与 RAG）。</li>
     <li>提交历史里有 2 条通过 GitHub 网页直接修改 README 产生的提交（<code>1a6ac60</code>、<code>aeef746</code>），未走 <code>type:</code> 前缀规范。</li>
     <li>时间解析（<code>parseDeadlineText</code>）基于正则规则，能覆盖「每年 X 月 X 日前」「X 月底」「X-X 月」「每学年」等常见表述，
     但遇到「以当年通知为准」「9—10 月」这类模糊表述归入「其他流程节点」，不做硬解析——这是有意的保守处理。</li>
@@ -52,45 +52,50 @@
   <p class="tbl-cap"><b>表 11-2</b>　后续规划按对结论可信度的影响排序。</p>
 
   <h2 class="sec"><span class="n">11.4</span>结语</h2>
-  <p><b>它把「读政策」这件需要经验和耐心的事，拆成了「AI 编译 + 规则判定 + 原文回链」三段，并让每一段都可检查。</b></p>
+  <p><b>它把「读政策」这件需要经验和耐心的事，拆成了「AI 编译 + 规则判定 + 原文回链」三段，并让每一段都可检查；
+    国赛版本又为它加上了「AI 顾问」这一层：大模型负责理解与追问，判定仍然由规则引擎一锤定音。</b></p>
   <p>对用户，价值是具体的：填一次表，看到自己与目标政策的差距在哪、还缺什么材料、下个月该做什么；每一条结论都能点开原文自己核对。</p>
-  <p>本项目在工程上的判断包括：把大模型限制在建库阶段、用 57 条记录做人工复核、一次修复后回查 32 份政策、功能改坏时选择回滚。这些选择都写在提交历史与本文档里。</p>
+  <p>本项目在工程上的判断包括：建库期把大模型产出关进结构校验与 57 条人工复核、运行期把大模型关进工具协议与判定引擎、
+    一次修复后回查 32 份政策、功能改坏时选择回滚。这些选择都写在提交历史与本文档里。</p>
   
 </section>
 
 <!-- ==================== 附录 ==================== -->
-<section class="chapter">
+<section class="chapter appendix">
   <h1 class="ch"><span class="cn">附</span>附录<span class="en">Appendix</span></h1>
 
-  <h2 class="sec"><span class="n">A</span>接口清单（24 个端点）</h2>
-  <p>后端为 Express，全部挂在 <code>/api</code> 前缀下。<b>带「鉴权」标记的接口需要 <code>Authorization: Bearer &lt;token&gt;</code></b>。</p>
+  <h2 class="sec"><span class="n">A</span>接口清单（27 个端点）</h2>
+  <p>后端为 Express，全部挂在 <code>/api</code> 前缀下；带「鉴权」标记的接口需要 <code>Authorization: Bearer &lt;token&gt;</code>。</p>
   <table class="compact">
     <thead><tr><th style="width:12%">方法</th><th style="width:32%">路径</th><th style="width:10%">鉴权</th><th>说明</th></tr></thead>
     <tbody>
       <tr><td>GET</td><td><code>/health</code></td><td>—</td><td>健康检查，返回 <code>{ok:true}</code></td></tr>
-      <tr><td>POST</td><td><code>/auth/register</code></td><td>—</td><td>注册：账号 3–20 位字母数字下划线，密码 ≥6 位</td></tr>
+      <tr><td>POST</td><td><code>/auth/register</code></td><td>—</td><td>注册账号（3–20 位字母数字下划线，密码 ≥6 位）</td></tr>
       <tr><td>POST</td><td><code>/auth/login</code></td><td>—</td><td>登录，返回无状态令牌</td></tr>
       <tr><td>GET</td><td><code>/auth/me</code></td><td>✔</td><td>当前登录用户信息</td></tr>
       <tr><td>POST</td><td><code>/auth/logout</code></td><td>—</td><td>前端清除令牌（服务端无会话）</td></tr>
       <tr><td>GET</td><td><code>/policies</code></td><td>—</td><td>政策列表（只返回列表所需字段）</td></tr>
-      <tr><td>GET</td><td><code>/policies/:id</code></td><td>—</td><td>政策详情：条件树、原文、材料、节点、复核记录</td></tr>
-      <tr><td>POST</td><td><code>/policies/:id/evaluate</code></td><td>—</td><td><b>核心判定接口</b>：body <code>{profile}</code> → 逐条状态 + 结论 + 建议</td></tr>
+      <tr><td>GET</td><td><code>/policies/:id</code></td><td>—</td><td>政策详情：条件树/原文/材料/节点/复核记录</td></tr>
+      <tr><td>POST</td><td><code>/policies/:id/evaluate</code></td><td>—</td><td><b>核心判定</b>：body <code>{profile}</code> → 逐条状态+结论+建议</td></tr>
       <tr><td>GET</td><td><code>/calendar</code></td><td>—</td><td>申报日历：60 个节点按月份聚合</td></tr>
       <tr><td>GET</td><td><code>/radar</code></td><td>—</td><td>雷达元数据：26 项画像槽位 + 映射规则</td></tr>
-      <tr><td>POST</td><td><code>/radar/scan</code></td><td>—</td><td>雷达扫描：body <code>{profile}</code> → 32 份政策四层分层</td></tr>
-      <tr><td>GET</td><td><code>/me/drafts/:policyId</code></td><td>✔</td><td>读取某份政策的填报进度（只存已填项数）</td></tr>
+      <tr><td>POST</td><td><code>/radar/scan</code></td><td>—</td><td>雷达扫描：body <code>{profile}</code> → 32 份政策分层</td></tr>
+      <tr><td>GET</td><td><code>/me/drafts/:policyId</code></td><td>✔</td><td>读某政策填报进度（只存已填项数）</td></tr>
       <tr><td>PUT</td><td><code>/me/drafts/:policyId</code></td><td>✔</td><td>写入/更新填报进度</td></tr>
       <tr><td>DELETE</td><td><code>/me/drafts/:policyId</code></td><td>✔</td><td>删除单条进度</td></tr>
-      <tr><td>GET</td><td><code>/me/records</code></td><td>✔</td><td>判定记录列表（最多 20 条，时间倒序）</td></tr>
+      <tr><td>GET</td><td><code>/me/records</code></td><td>✔</td><td>判定记录列表（最多 20 条）</td></tr>
       <tr><td>POST</td><td><code>/me/records</code></td><td>✔</td><td>追加一条判定记录</td></tr>
       <tr><td>DELETE</td><td><code>/me/records</code></td><td>✔</td><td>清空判定记录</td></tr>
       <tr><td>GET</td><td><code>/me/progress</code></td><td>✔</td><td>全部填报进度汇总</td></tr>
       <tr><td>PUT</td><td><code>/me/progress/:policyId</code></td><td>✔</td><td>更新进度</td></tr>
-      <tr><td>DELETE</td><td><code>/me/data</code></td><td>✔</td><td><b>一键清空</b>当前账号全部数据（判定记录 + 进度 + 申请单）</td></tr>
-      <tr><td>GET</td><td><code>/me/applications</code></td><td>✔</td><td>申请单列表（最近更新在前，最多 30 张）</td></tr>
-      <tr><td>POST</td><td><code>/me/applications</code></td><td>✔</td><td>从政策库建单：按原文补齐材料与时间节点，默认截止日自动推断</td></tr>
-      <tr><td>PATCH</td><td><code>/me/applications/:id</code></td><td>✔</td><td>更新阶段 / 材料勾选 / 节点勾选 / 备注 / 截止日，阶段变化写操作记录</td></tr>
+      <tr><td>DELETE</td><td><code>/me/data</code></td><td>✔</td><td><b>清空</b>账号全部数据（记录+进度+申请单）</td></tr>
+      <tr><td>GET</td><td><code>/me/applications</code></td><td>✔</td><td>申请单列表（最多 30 张）</td></tr>
+      <tr><td>POST</td><td><code>/me/applications</code></td><td>✔</td><td>从政策库建单：按原文补齐材料/节点，截止日自动推断</td></tr>
+      <tr><td>PATCH</td><td><code>/me/applications/:id</code></td><td>✔</td><td>更新阶段/材料/节点/备注/截止日，写操作记录</td></tr>
       <tr><td>DELETE</td><td><code>/me/applications/:id</code></td><td>✔</td><td>删除单张申请单；不带 <code>:id</code> 时清空全部</td></tr>
+      <tr><td>GET</td><td><code>/agent/tools</code></td><td>—</td><td>AI 顾问 5 工具 schema（展示与调试）</td></tr>
+      <tr><td>POST</td><td><code>/agent/chat</code></td><td>—</td><td>AI 顾问对话（SSE）：Agent 循环调用工具，流式返回回答与判定卡片</td></tr>
+      <tr><td>POST</td><td><code>/vision/ocr</code></td><td>—</td><td>政策截图 OCR（multipart ≤5MB）：返回文本与置信度</td></tr>
     </tbody>
   </table>
   <p class="tbl-cap"><b>表 A-1</b>　接口清单。<code>/policies</code>、<code>/calendar</code>、<code>/radar</code> 三组在静态模式下由预导出 JSON 替代。</p>
@@ -123,13 +128,13 @@
   <table class="compact center">
     <thead><tr><th style="width:20%">类型</th><th style="width:32%">什么时候用</th><th>本项目示例</th></tr></thead>
     <tbody>
-      <tr><td><code>feat</code></td><td>新增一个可用的功能或页面</td><td>政策雷达、申报日历、政策详情页、账号体系</td></tr>
-      <tr><td><code>fix</code></td><td>修正已交付内容中的错误</td><td>判定语义、引文偏移、深链回退、同步重试</td></tr>
-      <tr><td><code>docs</code></td><td>只改说明与文档</td><td>README、协作约定、部署说明、演示账号说明</td></tr>
+      <tr><td><code>feat</code></td><td>新增一个可用的功能或页面</td><td>政策雷达、申报日历、政策详情页</td></tr>
+      <tr><td><code>fix</code></td><td>修正已交付内容中的错误</td><td>判定语义、引文偏移、深链回退</td></tr>
+      <tr><td><code>docs</code></td><td>只改说明与文档</td><td>README、协作约定、部署说明</td></tr>
       <tr><td><code>style</code></td><td>只改样式与文案，不动逻辑</td><td>标题字号、入口按钮、状态文案、首页配色</td></tr>
       <tr><td><code>test</code></td><td>只加或改测试</td><td>数据契约测试、原文清洗与偏移校验</td></tr>
       <tr><td><code>refactor</code></td><td>结构整理，行为不变</td><td>登录页单栏化、移除首页常见问题</td></tr>
-      <tr><td><code>chore</code></td><td>工具、依赖与仓库设置</td><td>同步工具、静态导出脚本、初始化仓库</td></tr>
+      <tr><td><code>chore</code></td><td>工具、依赖与仓库设置</td><td>同步工具、静态导出脚本</td></tr>
     </tbody>
   </table>
   <p class="tbl-cap"><b>表 C-1</b>　提交类型规范。一次提交只做一件事，提交信息写清改了什么、为什么改、怎么验证。</p>
@@ -138,9 +143,9 @@
   <pre><span class="c"># 1. 安装依赖（Node.js ≥ 20.19、pnpm ≥ 9）</span>
 pnpm install
 
-<span class="c"># 2. 配置环境变量（AI 抽取才需要，浏览与判定不需要 Key）</span>
+<span class="c"># 2. 配置环境变量（AI 顾问与重新抽取政策才需要，浏览与判定不需要 Key）</span>
 cp .env.example .env
-#   DEEPSEEK_API_KEY=sk-xxxx      <span class="c"># 仅重新抽取政策时使用</span>
+#   DEEPSEEK_API_KEY=sk-xxxx      <span class="c"># AI 顾问（运行期，可选）与政策重抽取共用</span>
 
 <span class="c"># 3. 启动开发环境：前端 5173 / 后端 8787</span>
 pnpm dev
@@ -149,17 +154,20 @@ curl http://localhost:8787/api/health
 <span class="c"># 4. 质量校验（本项目每次提交前执行）</span>
 pnpm --filter server typecheck
 pnpm --filter web typecheck
-pnpm test                        <span class="c"># 93 个用例（根目录脚本转发到 server 包）</span>
+pnpm test                        <span class="c"># 106 个用例（根目录脚本转发到 server 包）</span>
 
-<span class="c"># 5. 静态演示版构建与发布</span>
+<span class="c"># 5. 构建 RAG 语义索引（模型缓存 data/rag/models，索引随仓库提交）</span>
+pnpm --filter server exec tsx scripts/build-rag-index.ts
+
+<span class="c"># 6. 静态演示版构建与发布</span>
 pnpm --filter server exec tsx scripts/export-static-data.mjs
 pnpm --filter web run build:pages
 node tools/deploy-pages.mjs
 
-<span class="c"># 6. 验证数据契约（不启动服务，只查数据是否正确）</span>
+<span class="c"># 7. 验证数据契约（不启动服务，只查数据是否正确）</span>
 pnpm --filter server exec tsx --test src/domain/policies.test.ts</pre>
-  <p class="tbl-cap"><b>表 D-1</b>　从零复现的完整命令序列。步骤 2 可跳过，不配置 Key 也能使用全部判定功能。</p>
+  <p class="tbl-cap"><b>表 D-1</b>　从零复现的完整命令序列。步骤 2 可跳过，不配 Key 也能用全部判定功能。</p>
 
-  <p class="small" style="margin-top:22px">本文档由项目仓库 <code>docs/tech-report/</code> 下的 HTML 源文件生成，源文件与代码同仓库、同版本，
-  可与其他提交一起回溯。文档版本 v1.1，对应提交 <code>de4ed82</code>，生成日期 2026-11-16。</p>
+  <p class="small" style="margin-top:8px">本文档由项目仓库 <code>docs/tech-report/</code> 下的 HTML 源文件生成，源文件与代码同仓库、同版本，
+  可与其他提交一起回溯。文档版本 v2.0，对应提交 feat/national-ai 分支，生成日期 2026-12-14。</p>
 </section>

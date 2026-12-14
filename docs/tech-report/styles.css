@@ -77,6 +77,10 @@ table.center td,table.center th{text-align:center}
 td.num,th.num{text-align:right; white-space:nowrap}
 tr{page-break-inside:avoid}
 thead{display:table-header-group}
+/* 附录定向压缩：表格更紧凑、代码块更小，保证附录 2 页内 */
+.appendix table.compact td,.appendix table.compact th{padding:1.4pt 2.8pt; font-size:7.8pt; line-height:1.34}
+.appendix pre{font-size:7.1pt; line-height:1.38}
+.appendix .tbl-cap{margin:-1.4mm 0 2.2mm}
 .tbl-cap{font-size:8.1pt; color:var(--muted); margin:-2.2mm 0 3.4mm}
 .tbl-cap b{color:var(--ink2)}
 

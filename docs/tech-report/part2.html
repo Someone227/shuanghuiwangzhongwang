@@ -2,8 +2,9 @@
 <section class="chapter">
   <h1 class="ch"><span class="cn">02</span>系统架构<span class="en">Architecture</span></h1>
 
-  <p class="lead">大模型只在开发期使用一次，把政策原文编译成结构化条件树；运行期是纯函数规则引擎，
-    同一份代码既跑在 Node 服务端，也打包进浏览器构建产物。运行期不调用模型、不需要网络，判定结果可复现。</p>
+  <p class="lead">资格判定是纯函数规则引擎：建库期把政策原文编译成结构化条件树，运行期逐条求值，
+    同一份代码既跑在 Node 服务端，也打包进浏览器构建产物，零 token、断网可跑、结果可复现。
+    国赛版本在此基础上新增了<b>运行期 AI 顾问</b>：模型只负责理解与追问，判定结论仍然只来自规则引擎。</p>
 
   <h2 class="sec"><span class="n">2.1</span>总体架构</h2>
   <!--FIG:ARCH-->
@@ -12,13 +13,16 @@
     <div class="mini"><h4>① 建库链路（开发期）</h4><p>抓取原文 → 清洗噪声 → DeepSeek 抽取 → 结构校验/重试 → 人工复核 → 提交入库。
     产物是 <code>data/policies/*.json</code>，随仓库走版本控制。</p></div>
     <div class="mini"><h4>② 判定链路（运行期）</h4><p>页面拉取政策 JSON，动态生成表单；用户填表后调用 <code>evaluate()</code>，
-    纯函数返回逐条结论。全程无网络、无模型、无密钥。</p></div>
+    纯函数返回逐条结论。无模型、无密钥，静态部署下完全离网。</p></div>
     <div class="mini"><h4>③ 账号链路（可选）</h4><p>只用于跨设备保存「判定记录」与「填到第几项」，不保存填报内容本身。
     静态部署模式下整条链路不启用。</p></div>
+    <div class="mini"><h4>④ 顾问链路（运行期，可选）</h4><p>Agent 以 function calling 编排 5 个只读工具，
+    其中 <code>match_policy</code> 的结论与判定页共用同一个 <code>evaluate()</code>；不配 API Key 时整条链路降级关闭。</p></div>
   </div>
 
-  <p>三条链路里，只有 ① 需要 <code>DEEPSEEK_API_KEY</code>，而它<b>永远不在运行期被调用</b>。
-  这一点在代码里有硬约束：前端不携带、也不请求任何模型密钥；服务端除抽取脚本外没有任何 AI SDK 依赖。</p>
+  <p>四条链路里，①②③ 都不需要 <code>DEEPSEEK_API_KEY</code>。需要密钥的只有两处——① 建库抽取（开发期一次性）与
+    ④ AI 顾问（运行期、可选）。密钥永远不离开服务端：前端不携带、也不请求任何模型密钥；
+    模型输出被工具协议与判定引擎双重约束（见第 4 章）。</p>
 
   <h2 class="sec"><span class="n">2.2</span>技术选型与理由</h2>
   <table class="compact">
@@ -31,12 +35,12 @@
       <tr><td>数据</td><td>JSON 条件树（随仓库提交），无数据库</td><td><code>data/policies/*.json</code></td>
           <td>32 份政策是只读数据集，JSON 可直接 diff、直接 review；静态部署时原样导出成静态文件</td></tr>
       <tr><td>判定引擎</td><td>手写纯函数（无依赖）</td><td><code>server/src/domain/matcher.ts</code>（375 行）</td>
-          <td>纯函数才能同时跑在 Node 与浏览器，也才能被 79 项测试逐条钉住行为</td></tr>
+           <td>纯函数才能同时跑在 Node 与浏览器，也才能被测试逐条钉住行为</td></tr>
       <tr><td>大模型</td><td>DeepSeek <code>deepseek-chat</code>（JSON Output，temperature 0）</td><td><code>server/scripts/</code></td>
-          <td>只在建库期调用；JSON Output + 严格校验，把「不可控的生成」压成「可校验的结构」</td></tr>
+           <td>建库期抽取 + 运行期 Agent 编排；JSON Output + 严格校验 + 工具协议，把「不可控的生成」压成「可校验的结构」</td></tr>
       <tr><td>账号</td><td>scrypt 加盐口令 + 无状态 HMAC-SHA256 令牌</td><td><code>server/src/auth/</code></td>
           <td>不引入数据库与会话表，单机 JSON 足够；令牌无状态，重启不掉线</td></tr>
-      <tr><td>测试</td><td><code>tsx --test</code>（Node 内置 test runner）</td><td><code>**/*.test.ts</code> 共 9 个文件</td>
+       <tr><td>测试</td><td><code>tsx --test</code>（Node 内置 test runner）</td><td><code>**/*.test.ts</code> 共 13 个文件</td>
           <td>零额外依赖，<code>pnpm test</code> 一条命令复跑；测试即判定口径的书面规范</td></tr>
       <tr><td>部署</td><td>Express 服务端模式 + GitHub Pages 纯静态模式</td><td><code>tools/deploy-pages.mjs</code></td>
           <td>机房电脑装不了环境时，评审点开链接就能用；静态模式与后端模式共用同一套判定引擎</td></tr>

@@ -1,0 +1,72 @@
+[
+  {
+    "idx": 0,
+    "label": "cover | 贴一份政策原文，30 秒知道自己够不够格。",
+    "pages": 1
+  },
+  {
+    "idx": 1,
+    "label": "toc | （无标题）",
+    "pages": 1
+  },
+  {
+    "idx": 2,
+    "label": "chapter | 01项目概述Overview",
+    "pages": 2
+  },
+  {
+    "idx": 3,
+    "label": "chapter | 02系统架构Architecture",
+    "pages": 3
+  },
+  {
+    "idx": 4,
+    "label": "chapter | 03核心流程与时序Flow & Sequence",
+    "pages": 3
+  },
+  {
+    "idx": 5,
+    "label": "chapter | 04AI 架构AI Architecture",
+    "pages": 3
+  },
+  {
+    "idx": 6,
+    "label": "chapter | 05数据来源与风险控制Data & Ri k",
+    "pages": 2
+  },
+  {
+    "idx": 7,
+    "label": "chapter | 06判定引擎与横向能力Rule Engine",
+    "pages": 2
+  },
+  {
+    "idx": 8,
+    "label": "chapter | 07产品页面与视觉体系Product & UI",
+    "pages": 2
+  },
+  {
+    "idx": 9,
+    "label": "chapter | 08质量保障与工程实践Quality & Engineering",
+    "pages": 2
+  },
+  {
+    "idx": 10,
+    "label": "chapter | 09重大版本更新Mile tone",
+    "pages": 3
+  },
+  {
+    "idx": 11,
+    "label": "chapter | 10缺陷修复记录Bug Fixe",
+    "pages": 2
+  },
+  {
+    "idx": 12,
+    "label": "chapter | 11已知边界与后续规划Limit  & Roadmap",
+    "pages": 2
+  },
+  {
+    "idx": 13,
+    "label": "chapter appendix | 附附录Appendix",
+    "pages": 2
+  }
+]

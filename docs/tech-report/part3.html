@@ -1,13 +1,23 @@
 <!-- ==================== 第四章 ==================== -->
 <section class="chapter">
-  <h1 class="ch"><span class="cn">04</span>AI 调用链路<span class="en">AI Pipeline</span></h1>
+  <h1 class="ch"><span class="cn">04</span>AI 架构<span class="en">AI Architecture</span></h1>
 
-  <p class="lead">大模型只在开发期把政策原文编译成结构化条件树，运行期不调用。不确定的生成被限制在可人工复核的建库阶段，
-    用户看到的结论由规则引擎给出，可复现、可解释。</p>
+  <p class="lead">项目的 AI 用法是<b>两段式</b>：建库期把政策「编译」成可判定的条件树；运行期由 Agent 负责理解与追问，
+    而资格结论仍然只由确定性引擎给出。每一段各自设防：建库段有结构闸门与人工复核，运行段有工具协议与强制纠正。</p>
 
-  <h2 class="sec"><span class="n">4.1</span>调用边界：一道运行期防火墙</h2>
+  <h2 class="sec"><span class="n">4.1</span>两段式定位：AI 做什么、不做什么</h2>
+  <table class="compact">
+    <thead><tr><th style="width:14%">阶段</th><th style="width:22%">谁在调用模型</th><th style="width:30%">模型干什么</th><th>为什么把边界放在这里</th></tr></thead>
+    <tbody>
+      <tr><td>建库期</td><td><code>scripts/extract-policies.mjs</code></td><td>把 10 万字政策原文编译成 339 条可判定条件</td><td>输出进入人工复核，错误不会直接面对用户</td></tr>
+      <tr><td>运行期</td><td><code>src/agent/loop.ts</code>（唯一入口）</td><td>理解用户描述、选择工具、追问缺失信息</td><td>任何资格结论都必须来自 <code>matcher.evaluate</code>，模型只允许复述</td></tr>
+    </tbody>
+  </table>
+  <p class="tbl-cap"><b>表 4-1</b>　两个阶段的分工。运行期 AI 可用可不用：不配 API Key 时自动降级为纯确定性判定（见 4.7）。</p>
   <!--FIG:AI-->
-  <p>完整链路只有 4 个节点、7 类产物，全部落在开发期：</p>
+
+  <h2 class="sec"><span class="n">4.2</span>建库期：把政策「编译」成条件树</h2>
+  <p>链路 4 个节点，全部落在开发环境：</p>
   <table class="compact">
     <thead><tr><th style="width:7%">#</th><th style="width:20%">节点</th><th style="width:30%">输入</th><th>输出 / 去向</th></tr></thead>
     <tbody>
@@ -17,105 +27,87 @@
       <tr><td>4</td><td>人工复核</td><td>条件树 + 原文</td><td><code>review.changes[]</code>（57 条复核记录）+ 修正后的 JSON</td></tr>
     </tbody>
   </table>
-  <p class="tbl-cap"><b>表 4-1</b>　建库期调用链。运行期代码不 import 任何 AI SDK。</p>
+  <p class="tbl-cap"><b>表 4-2</b>　建库期调用链。抽取提示词 9 条要求、三道结构闸门与完整成本统计沿用 v1.1 结论：37 次调用、219,952 token、
+    5 份政策经带错重试修正、0 份被丢弃；37 次调用的请求/响应全部存档在 <code>docs/ai-log/</code>，57 条人工复核记录写在每份政策的
+    <code>review.changes[]</code>。这一段的完整叙述见 v1.1 文档第 4 章（本仓库 git 历史可查），此处不再重复。</p>
+  <div class="box info">
+    <div class="h"><span class="tag">不变的结论</span>建库段的设计没有因为新增运行期 AI 而改变</div>
+    <p>「模型只产出初稿、结构校验兜底、人工复核定稿」这条原则仍然成立。新增的运行期 AI 不触碰 <code>data/policies/*.json</code>：
+    它只读政策数据、只调确定性函数，写操作一个都没有。两段式因此不会互相污染。</p>
+  </div>
 
-  <h2 class="sec"><span class="n">4.2</span>提示词设计：把「解释政策」改成「编译政策」</h2>
-  <p>系统提示词只有 9 条要求，但每一条都对应一个具体的失败模式。核心思路是<b>先约束输出形态，再约束内容质量</b>：</p>
+  <h2 class="sec"><span class="n">4.3</span>运行期：Agent 调用确定性引擎</h2>
+  <p>新增「AI 政策顾问」（<code>/advisor</code>）。它不替代判定页，而是给「不知道从哪问起」的用户一条自然语言入口。
+    工作方式是标准 function calling：模型在 5 个工具里选择、执行、观察结果、决定下一步。</p>
   <table class="compact">
-    <thead><tr><th style="width:5%">#</th><th style="width:52%">提示词要求（原文摘要）</th><th>它防的是什么</th></tr></thead>
+    <thead><tr><th style="width:24%">工具</th><th style="width:30%">内部调用</th><th>作用</th></tr></thead>
     <tbody>
-      <tr><td>1</td><td>只输出 JSON，不要 markdown 代码块、不要解释文字</td><td>模型「先解释再输出」，导致解析失败</td></tr>
-      <tr><td>2</td><td>每条条件必须回链原文：<code>docRef</code> 指向 section.id，<code>quote</code> 必须是原文句子（可截取不可改写）</td><td>幻觉条款：凭空编一条原文里没有的条件</td></tr>
-      <tr><td>3</td><td>条件必须可判定：<code>field</code> 点路径、<code>operator</code> 枚举、<code>value</code> 阈值/枚举</td><td>输出「视情况而定」这类无法执行的软结论</td></tr>
-      <tr><td>4</td><td>主观条件也抽成可判定条件，由用户自填是/否，<b>不设 autoUncertain、不编造规则</b></td><td>模型自作主张替用户判断「家庭经济困难」</td></tr>
-      <tr><td>5</td><td>非硬性条件设 <code>required:false</code>，硬性门槛设 <code>required:true</code></td><td>把「择优参考」当成硬门槛，误伤用户</td></tr>
-      <tr><td>6</td><td>组内 <code>logic</code> 取 all/any，多组默认顺序全部满足</td><td>把「任一满足」写成「同时满足」，导致全员不符合</td></tr>
-      <tr><td>7</td><td>忽略网页导航、页脚、联系方式</td><td>把「扫一扫分享本页」抽成政策条款</td></tr>
-      <tr><td>8</td><td>字段值用原文中文表述（全日制/本科/硕士），不擅自翻译成英文或数字</td><td>枚举值与表单选项对不上，判定永远 unknown</td></tr>
-      <tr><td>9</td><td><code>hints</code> 面向用户：不满足时给一条可操作建议</td><td>给出结论但不告诉用户下一步做什么</td></tr>
+      <tr><td><code>search_policies</code></td><td>关键词检索 + RAG 语义检索</td><td>「有哪些政策可能和我有关」</td></tr>
+      <tr><td><code>get_policy_detail</code></td><td><code>buildPolicyDetail()</code></td><td>读条件树、材料、时间节点</td></tr>
+      <tr><td><code>match_policy</code></td><td><code>matcher.evaluate()</code></td><td><b>唯一允许产出资格结论的途径</b></td></tr>
+      <tr><td><code>radar_match</code></td><td><code>scanPolicies()</code></td><td>26 项画像横扫 32 份政策</td></tr>
+      <tr><td><code>get_calendar</code></td><td><code>buildCalendar()</code></td><td>申报时间节点</td></tr>
     </tbody>
   </table>
-  <p class="tbl-cap"><b>表 4-2</b>　九条提示词要求与对应风险。提示词全文见 <code>server/scripts/extract-policies.mjs</code> 的 <code>SYSTEM_PROMPT</code>。</p>
-
-  <h3 class="sub">一次请求的完整形态</h3>
-<pre><span class="c">// server/scripts/extract-policies.mjs  callDeepseek()</span>
-POST {BASE_URL}/chat/completions
-{
-  <span class="k">model</span>: "deepseek-chat",          <span class="c">// 可用 DEEPSEEK_MODEL_CHAT 覆盖</span>
-  <span class="k">messages</span>: [system, user],        <span class="c">// system = 九条要求；user = 元信息 + 原文</span>
-  <span class="k">temperature</span>: 0,                  <span class="c">// 抽取任务不需要创造性</span>
-  <span class="k">max_tokens</span>: 8000,
-  <span class="k">response_format</span>: { type: "json_object" }   <span class="c">// 强制 JSON Output</span>
-}
-<span class="c">// 超时 240s（AbortController）；请求体与响应体原文写入 docs/ai-log/policies/&lt;id&gt;.json</span></pre>
-
-  <h2 class="sec"><span class="n">4.3</span>结构化输出的三道闸门</h2>
-  <p>模型输出不可能「一次就对」，所以建库脚本设计了三层防御，任何一层不通过都不会污染数据集：</p>
+  <p class="tbl-cap"><b>表 4-3</b>　5 个工具全部是「读」操作，执行体只调用领域层纯函数，不含任何模型调用。</p>
+  <h3 class="sub">两段式循环：决策不流式、生成才流式</h3>
+  <p>每次对话是「多轮工具调用 + 一轮流式回答」：</p>
+  <ul>
+    <li><b>决策段</b>（非流式）：模型判断要不要调工具、调哪个。函数调用参数需要完整解析，逐 token 拼 tool_calls 既慢又容易错，所以这一段一次拿全。</li>
+    <li><b>生成段</b>（流式）：信息收集完后，把最终回答逐 token 吐给前端；按「攒够 6 字或 40ms」合并事件，一次对话的 SSE token 事件从 150+ 降到 90 上下。</li>
+    <li><b>轮次上限</b>：工具回合最多 5 轮，超限强制收尾——防止模型在「查了又查」里烧 token。</li>
+  </ul>
+  <h3 class="sub">防幻觉：三道约束，结论只能来自引擎</h3>
   <div class="three">
-    <div class="mini"><h4>① 协议层</h4><p><code>response_format: json_object</code> 强制 JSON；解析器额外兼容 <code>```json</code> 围栏，
-    避免模型习惯性包裹代码块。</p></div>
-    <div class="mini"><h4>② 结构层</h4><p><code>validatePolicy()</code> 校验 9 类必填结构：id 一致、sections/conditions 非空、
-    field.type 与 operator 在枚举内、<b>docRef 必须真实存在于 sections</b>、logic 只能是 all/any。</p></div>
-    <div class="mini"><h4>③ 修正层</h4><p>校验失败时，把「上一次模型输出」作为 assistant 消息、把错误清单作为下一条 user 消息，
-    要求模型<b>修正后重新输出</b>；最多 2 次尝试，仍失败则该政策不入库。</p></div>
+    <div class="mini"><h4>① 提示词硬约束</h4><p>系统提示词第一句：<b>「你没有资格直接说能申或不能申，任何结论必须来自 match_policy，只能复述它的结果」</b>。</p></div>
+    <div class="mini"><h4>② 代码级纠正</h4><p>模型没拿到任何判定结果就想给结论时，循环注入提醒、打回重来一次；仍不调工具就要求它「只许说缺什么信息」。</p></div>
+    <div class="mini"><h4>③ 数据级兜底</h4><p>判定卡片渲染的是 <code>VerdictPayload</code>（引擎返回的结构化结果），不是模型写的句子；模型回答里引用的数字只能来自工具返回。</p></div>
   </div>
-  <p>三层闸门的效果可以从日志里直接验证：<b>37 次调用中，5 份政策在第 1 次未通过校验，带错误修正后全部通过，没有一份被丢弃</b>。</p>
+  <p>实测示例：问「大二本科生、家里务农、年收入 3 万，能申请助学金吗」，Agent 先检索、再雷达、再逐条判定，
+    最终回答正确区分了「家庭经济困难」与「已被认定困难」——后者才是政策条文要求的判定状态，并引导用户先去学校资助中心办理认定。</p>
 
-  <h2 class="sec"><span class="n">4.4</span>实测统计：一次建库的完整成本</h2>
-  <div class="kpis">
-    <div class="kpi"><div class="n">37<small> 次</small></div><div class="t">DeepSeek 调用<br>32 份政策 / 5 份重试</div></div>
-    <div class="kpi"><div class="n">219,952</div><div class="t">总 token<br>prompt 113,422 + completion 106,530</div></div>
-    <div class="kpi"><div class="n">12.8<small> 秒</small></div><div class="t">平均单份耗时<br>首请求 → 产物落盘</div></div>
-    <div class="kpi"><div class="n">0<small> 次</small></div><div class="t">运行期调用<br>用户判定不消耗 token</div></div>
-  </div>
+  <h2 class="sec"><span class="n">4.4</span>RAG：本地语义检索</h2>
+  <p>关键词搜索覆盖不了「家里困难能申请什么」这类口语问法，所以在原有模糊匹配之上加了一层语义检索。</p>
   <table class="compact">
-    <thead><tr><th style="width:34%">指标</th><th class="num" style="width:18%">数值</th><th>说明</th></tr></thead>
+    <thead><tr><th style="width:22%">环节</th><th style="width:40%">实现</th><th>为什么这么选</th></tr></thead>
     <tbody>
-      <tr><td>政策份数 / 调用次数</td><td class="num">32 / 37</td><td>5 份政策首次输出未通过结构校验，追加一轮修正</td></tr>
-      <tr><td>prompt / completion token</td><td class="num">113,422 / 106,530</td><td>prompt 主要为政策原文（单份 2,000–6,000 字）</td></tr>
-      <tr><td>请求 / 响应体字符数</td><td class="num">282,035 / 399,491</td><td>全部存档，可逐字回放</td></tr>
-      <tr><td>平均单份耗时</td><td class="num">约 12.8 s</td><td>含网络往返与 JSON 生成；最长的是多轮修正的政策</td></tr>
-      <tr><td>缓存命中 token</td><td class="num">0</td><td>每次请求都带完整原文，无缓存复用</td></tr>
-      <tr><td>运行期 AI 成本</td><td class="num">0</td><td>用户无论判定多少次，都不产生模型调用</td></tr>
+      <tr><td>语料切块</td><td>原文段落 + 条件组 + 材料清单，32 份政策 → <b>418 块</b></td><td>条件组单独成块，「大二能申吗」直接命中判定口径，而不是整篇原文</td></tr>
+      <tr><td>向量编码</td><td>本地 transformers.js + <code>bge-small-zh-v1.5</code>（q8 量化）</td><td>零调用费用、离线可用；模型缓存约 40MB，索引随仓库提交</td></tr>
+      <tr><td>相似度</td><td>余弦（归一化点积），<b>阈值 0.5</b></td><td>实测语料上相关查询 0.57~0.70、无关查询 0.36~0.42，0.5 是安全分界</td></tr>
+      <tr><td>合并策略</td><td>语义 + 关键词两路取高分</td><td>任何一路失败（模型没下载）都自动降级为另一路</td></tr>
     </tbody>
   </table>
-  <p class="tbl-cap"><b>表 4-3</b>　建库成本（<code>docs/ai-log/policies/*.json</code> 全量统计）。按 DeepSeek 官方定价，一次完整建库的成本在人民币 1 元以内。</p>
+  <p class="tbl-cap"><b>表 4-4</b>　检索链路。索引构建脚本 <code>server/scripts/build-rag-index.ts</code>：418 块 / 512 维 / 2MB / 95 秒。</p>
 
-  <h2 class="sec"><span class="n">4.5</span>留痕与人工复核：AI 只是「初稿」</h2>
-  <p>每份政策的 AI 调用都完整留痕，字段结构固定：</p>
-<pre><span class="c">// docs/ai-log/policies/&lt;id&gt;.json</span>
-{
-  <span class="k">"id"</span>: "national-scholarship",
-  <span class="k">"title"</span>: "本专科生国家奖学金评审办法（教财函〔2019〕105号）",
-  <span class="k">"source"</span>: "http://www.moe.gov.cn/...",
-  <span class="k">"generatedAt"</span>: "2026-10-25T09:33:18.613Z",
-  <span class="k">"logs"</span>: [{
-    <span class="k">"attempt"</span>: 1,
-    <span class="k">"request"</span>: [{role:"system",...},{role:"user",...}],   <span class="c">// 完整 messages</span>
-    <span class="k">"responseRaw"</span>: "{...}",                                <span class="c">// 原始响应，含 usage</span>
-    <span class="k">"usage"</span>: {prompt_tokens:2476, completion_tokens:3506, total_tokens:5982},
-    <span class="k">"model"</span>: "deepseek-flash"                                <span class="c">// 服务端回显的模型快照名</span>
-  }]
-}</pre>
-  <p><b>抽取只是初稿。</b>32 份政策共产出 57 条人工复核记录，全部写进 <code>review.changes[]</code>，按性质大致分为：</p>
+  <h2 class="sec"><span class="n">4.5</span>MCP：把引擎暴露给任何客户端</h2>
+  <p>判定引擎还封装成了 <b>Model Context Protocol 服务</b>（<code>server/src/mcp/server.ts</code>，stdio），
+    任何支持 MCP 的编辑器（Claude Desktop / Cursor / Continue）都可以直接把 <code>match_policy</code> 等 5 个工具
+    当作自己的工具调用，拿到的结论与网页版完全一致——因为它们走的是同一个 <code>matcher.evaluate</code>。</p>
+  <p>价值在于<b>可移植性</b>：判定能力不绑定在某个网页里，而是行业标准协议下的独立能力，任何 AI 客户端都能复用。</p>
+
+  <h2 class="sec"><span class="n">4.6</span>多模态：截图与语音</h2>
   <table class="compact">
-    <thead><tr><th style="width:26%">复核类型</th><th class="num" style="width:12%">约数</th><th>典型记录（原文引用）</th></tr></thead>
+    <thead><tr><th style="width:14%">模态</th><th style="width:30%">实现</th><th>入口 / 效果</th></tr></thead>
     <tbody>
-      <tr><td>新增收录逐条核对</td><td class="num">20</td><td>「逐条核对原文条款、引用与字段，确认条件可判定、引文可回溯」</td></tr>
-      <tr><td>判定口径调整</td><td class="num">约 14</td><td>「退役后复学」与「在校入伍补偿」是并列情形，退役复学一项改为建议项，避免在校生被误判</td></tr>
-      <tr><td>时效性处理</td><td class="num">约 9</td><td>notes 追加【现行标准】：2024 年起本专科国奖由 8000 元提高到 10000 元（财教〔2024〕181号）</td></tr>
-      <tr><td>判定逻辑修正</td><td class="num">3</td><td>「年龄条件」组同时写了硕士（≤40）与博士（≤45），all 逻辑下要求学历同时为硕士和博士 → 拆成两条并列通道</td></tr>
-      <tr><td>分类与引文修正</td><td class="num">约 7</td><td>category 由模型输出的「其他」改为「困难认定」；c4 的原文引用补全括号说明，确保整句可逐字回溯</td></tr>
-      <tr><td>逐条核对条件与引用</td><td class="num">4</td><td>「身份（全日制硕士/博士）、政治品行、学业科研三项为硬性条件」</td></tr>
+      <tr><td>图像</td><td>本地 OCR（tesseract.js + chi_sim，语言包 20MB 缓存）</td><td><code>/import</code> 上传政策截图 → 识别文本 → 一键带去 AI 顾问提问；实测 115 字 / 置信度 90 / 约 7 秒（缓存后 &lt;1 秒）</td></tr>
+      <tr><td>语音</td><td>浏览器原生 Web Speech API（zh-CN）</td><td>AI 顾问输入框旁麦克风，说话代替打字；不引入任何依赖</td></tr>
     </tbody>
   </table>
-  <p class="tbl-cap"><b>表 4-4</b>　57 条人工复核记录的分类。</p>
-  <div class="box warn">
-    <div class="h"><span class="tag">错误来源</span>模型的主要错误是条件之间的逻辑组合，不是单条条款</div>
-    <p>三条「判定逻辑修正」有一个共同点：<b>每一条单独看都忠实于原文，但组合起来就错了</b>。例如少数民族骨干计划原先把「报考硕士（年龄 ≤ 40）」
-    与「报考博士（年龄 ≤ 45）」写进同一个 all 组——对任何一个人，都不可能同时是硕士和博士，于是这份政策对所有人判为不符合。
-    这类错误不会被 JSON 结构校验发现，只能靠人读原文、对照判定结果才会暴露。这也是为什么项目坚持「AI 抽完必须人工复核」的原因。</p>
-  </div>
+  <p class="tbl-cap"><b>表 4-5</b>　两个模态都走免费/本地方案，演示不依赖付费视觉 API。</p>
+
+  <h2 class="sec"><span class="n">4.7</span>成本与降级链</h2>
+  <table class="compact">
+    <thead><tr><th style="width:26%">调用</th><th style="width:24%">实测规模</th><th>费用量级</th></tr></thead>
+    <tbody>
+      <tr><td>建库抽取</td><td>37 次 / 219,952 token（一次性）</td><td>约 1 元以内（DeepSeek 官方定价）</td></tr>
+      <tr><td>Agent 对话</td><td>每次「决策 + 生成」两次调用，约 1.3 万 token</td><td>每次约 1~3 分钱</td></tr>
+      <tr><td>RAG / OCR / 语音</td><td>本地推理</td><td>0</td></tr>
+    </tbody>
+  </table>
+  <p class="tbl-cap"><b>表 4-6</b>　AI 成本。运行期只有 Agent 对话计费，其余全本地。</p>
+  <p><b>降级链</b>：不配 API Key → Agent 路由返回 503、页面显示「确定性判定不受影响」；RAG 索引/模型缺失 → 退回关键词检索；
+    静态演示版（GitHub Pages 无后端）→ <code>/advisor</code> 与 <code>/import</code> 自动降级为提示卡片。
+    <b>任何一层 AI 失效，用户都能完成「填表 → 判定」的完整闭环。</b></p>
 </section>
 
 <!-- ==================== 第五章 ==================== -->
