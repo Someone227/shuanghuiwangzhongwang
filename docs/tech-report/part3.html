@@ -96,7 +96,7 @@
   <table class="compact">
     <thead><tr><th style="width:14%">模态</th><th style="width:30%">实现</th><th>入口 / 效果</th></tr></thead>
     <tbody>
-      <tr><td>图像</td><td>本地 OCR（tesseract.js + chi_sim，语言包约 2.5MB，随仓库提交）</td><td><code>/import</code> 上传政策截图 → 识别文本 → 一键带去 AI 顾问提问；实测 115 字 / 置信度 90 / 约 7 秒（缓存后 &lt;1 秒）</td></tr>
+      <tr><td>图像</td><td>本地 OCR（tesseract.js + chi_sim，语言包约 2.5MB，随仓库提交）</td><td><code>/import</code> 上传政策截图 → 识别文本 → 一键带去 AI 顾问提问；实测 275 字 / 置信度 90 / 约 1.2 秒</td></tr>
       <tr><td>语音</td><td>浏览器原生 Web Speech API（zh-CN）</td><td>AI 顾问输入框旁麦克风，说话代替打字；不引入任何依赖</td></tr>
     </tbody>
   </table>
@@ -113,7 +113,7 @@
   </table>
   <p class="tbl-cap"><b>表 4-6</b>　AI 成本。运行期只有 Agent 对话计费，其余全本地。</p>
   <p><b>降级链</b>：不配 API Key → Agent 路由返回 503、页面显示「确定性判定不受影响」；RAG 索引/模型缺失 → 退回关键词检索；
-    静态演示版（GitHub Pages 无后端）→ <code>/advisor</code> 与 <code>/import</code> 自动降级为提示卡片。
+    静态演示版（GitHub Pages 无后端）→ <code>/advisor</code> 展示 2026-12-24 服务端真实运行的完整回放（RAG 来源与分数、3 次工具调用、9/9 判定），<code>/import</code> 附真实 OCR 示例（275 字 / 置信度 90），其余页面完全离线可用，交互式提问需服务端版。
     <b>任何一层 AI 失效，用户都能完成「填表 → 判定」的完整闭环。</b></p>
 </section>
 

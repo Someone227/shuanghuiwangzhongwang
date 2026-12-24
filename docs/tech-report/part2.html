@@ -52,15 +52,15 @@
   <table class="compact center">
     <thead><tr><th style="width:26%">目录</th><th class="num" style="width:10%">文件数</th><th class="num" style="width:10%">行数</th><th>职责</th></tr></thead>
     <tbody>
-      <tr><td><code>server/src</code></td><td class="num">47</td><td class="num">7259</td><td>领域层（判定引擎、雷达、日历、检索、截止日推断）、运行期 AI（Agent 循环、RAG 检索、MCP 服务、OCR）、存储层（含申请单）、鉴权、路由</td></tr>
-      <tr><td><code>web/src</code></td><td class="num">30</td><td class="num">7400</td><td>11 个页面视图、6 个通用组件、API 封装、申请单本地兜底、登录态、主题</td></tr>
+      <tr><td><code>server/src</code></td><td class="num">47</td><td class="num">7400</td><td>领域层（判定引擎、雷达、日历、检索、截止日推断）、运行期 AI（Agent 循环、RAG 检索、MCP 服务、OCR）、存储层（含申请单）、鉴权、路由</td></tr>
+      <tr><td><code>web/src</code></td><td class="num">32</td><td class="num">9432</td><td>11 个页面视图、6 个通用组件、API 封装、申请单本地兜底、登录态、主题</td></tr>
       <tr><td><code>server/scripts</code></td><td class="num">8</td><td class="num">1156</td><td>抽取、清洗、偏移修复、复核落地、静态数据导出；RAG 索引构建与评测</td></tr>
-      <tr><td><code>tools</code></td><td class="num">2</td><td class="num">389</td><td>GitHub 同步工具、gh-pages 发布脚本</td></tr>
+      <tr><td><code>tools</code></td><td class="num">3</td><td class="num">452</td><td>GitHub 同步工具、gh-pages 发布脚本、MCP 演示脚本</td></tr>
       <tr><td><code>data/policies</code></td><td class="num">64</td><td class="num">—</td><td>32 份条件树 + 32 份原文（<code>raw/</code>），共 10.2 万字原文</td></tr>
       <tr><td><code>docs/ai-log/policies</code></td><td class="num">32</td><td class="num">—</td><td>每份政策一次抽取的完整请求 / 响应 / token 用量</td></tr>
     </tbody>
   </table>
-  <p class="tbl-cap"><b>表 2-2</b>　代码规模（<code>2026-12-24</code> 统计）。</p>
+  <p class="tbl-cap"><b>表 2-2</b>　代码规模（<code>2026-12-25</code> 统计）。</p>
 
   <h2 class="sec"><span class="n">2.4</span>两种部署形态：同一套引擎，两个宿主</h2>
   <p>纯函数引擎带来一个直接好处：<b>它不需要服务端也能跑</b>。前端在 <code>vite.config.ts</code> 里把 <code>@domain</code>

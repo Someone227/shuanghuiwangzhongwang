@@ -1,6 +1,6 @@
 # 国赛 AI 改造进度（已合并 main）
 
-> 最后更新：2026-12-24 · 功能代码基线 `cd20a05`（`main` 与 `feat/national-ai` 一致）· 静态演示 `gh-pages` 部署 `6dd0711`
+> 最后更新：2026-12-25 · 功能代码基线 `0109a01`（`main` 与 `feat/national-ai` 一致）· 静态演示 `gh-pages` 部署 `c50c93d`
 
 ## 目标
 
@@ -23,6 +23,7 @@
 | D11 README v2 | README 重写 + LICENSE + 技术文档 v2.0 PDF 入库 | `51d15b7` |
 | D13 质量门 | 111 项测试（13 个测试文件）全过；前后端 typecheck/build 全过；静态版线上逐页验证 | 见下 |
 | D15 离线可复现 | 本地 RAG 模型（约 24.5MB）与 OCR 语言包（约 2.5MB）随仓库提交，清理首次下载说明，README 补第三方资源许可；干净克隆无需外部模型缓存即可 111 项全过（0 skip） | `cd20a05` |
+| D16 全站视觉升级 | 靛青 + 朱砂 + 泥金 + 宣纸纸面美学；11 个视图与 6 个组件统一、首页判定意见书预览、登录双栏、4 张截图重拍；无头浏览器 20 组页面/主题组合审计 0 错误 0 溢出 | `0109a01` |
 
 ## 验证基线（下次改动后必须复跑）
 
@@ -30,6 +31,7 @@
 - 测试：`pnpm test` → 当前 **111 项全过**（13 个测试文件）
 - 类型检查：`pnpm typecheck`（web + server）
 - 构建：`pnpm build`
+- 视觉升级后复验（2026-12-25）：`vue-tsc --noEmit`、`vite build` 通过；`pnpm test` 111 项全过；浅/深色 × 多视口共 20 组无头 DOM 审计 0 控制台错误、0 横向溢出；线上静态版首页、`/advisor` 真实回放与 `/import` OCR 示例验证通过
 - 可复现性（2026-12-24 实测）：从 `main` 做全新克隆（不带 `.env`、不额外拷模型）→ `pnpm install --frozen-lockfile` → `pnpm test` 111 过 / 0 fail / 0 skip；`pnpm typecheck`、`pnpm build` 全过；`pnpm --filter server eval:rag` 复现 Recall@3 100%、Recall@1 96.9%、MRR 0.979；`node tools/mcp-demo.mjs` 5 工具与 9/9 判定通过；OCR 实测 275 字 / 置信度 90 / 约 1.2 秒
 - 端到端：`pnpm dev` 后打开 `http://localhost:5173/advisor`，问「我是大二本科生，家里务农，家庭年收入 3 万，能申请助学金吗」
 - 静态版发布：`pnpm --filter server exec tsx scripts/export-static-data.mjs` → `pnpm --filter web run build:pages` → `node tools/deploy-pages.mjs`
@@ -45,7 +47,7 @@
 ## 归档材料
 
 - 技术文档：`docs/能申吗-技术文档-v2.0.pdf`（A4 / 30 页，≤30 页要求）；源文件 `docs/tech-report/`
-- AI 协同记录：`docs/ai-log/`（建库期 32 份抽取留痕 + M8 改造记录 + M9 收口记录）
+- AI 协同记录：`docs/ai-log/`（建库期 32 份抽取留痕 + M8 改造记录 + M9 收口记录 + M10 视觉升级记录）
 - 视频脚本：`docs/video-script.md`（约 6:00 精简版，满足 5–8 分钟要求，供后续录制）
 - 在线演示：<https://someone227.github.io/shuanghuiwangzhongwang/>
 
@@ -53,9 +55,10 @@
 
 | 事项 | 状态 |
 | --- | --- |
-| 技术文档回填最终提交与分支、PDF 重建校验 | ✅ 功能基线 `cd20a05`（main 分支），PDF 30 页 |
+| 技术文档回填最终提交与分支、PDF 重建校验 | ✅ 功能基线 `0109a01`（main 分支），PDF 30 页 |
 | 进度文档与 README 一致性 | ✅ 111 测试 / 29 端点 / 13 测试文件；模型/语言包随仓库提交，离线可跑 |
-| GitHub Pages 静态版 v2 发布与线上验证 | ✅ `gh-pages` 部署 `6dd0711`，三页面 DOM 验证通过 |
+| GitHub Pages 静态版 v2 发布与线上验证 | ✅ `gh-pages` 部署 `c50c93d`，三页面 DOM 验证通过 |
+| D16 全站视觉升级 | ✅ 靛青朱砂泥金宣纸纸面美学，11 个视图与 6 个组件统一、登录双栏、4 张截图重拍，20 组无头审计 0 问题（`0109a01`） |
 | D12 演示视频（5–8 分钟 1080p 普通话） | ⏭️ 用户决定跳过，未录制（脚本保留在 `docs/video-script.md`；README 材料表保留待补状态） |
 | D14 官网个人中心提交 | ⏳ 待用户本人操作，官方截止 2026-12-27 15:00 |
 

@@ -9,21 +9,21 @@
   <table class="compact">
     <thead><tr><th style="width:19%">路由</th><th style="width:16%">页面</th><th style="width:11%">代码行</th><th>核心职责</th></tr></thead>
     <tbody>
-      <tr><td><code>/</code></td><td>首页</td><td class="num">310</td><td>产品介绍、4 个数据统计、六步链路、三个入口（开始匹配 / 政策雷达 / 申报日历），环形图展示判定结果构成</td></tr>
-      <tr><td><code>/policies</code></td><td>政策库</td><td class="num">451</td><td>32 份政策卡片，14 个分类筛选 + 模糊搜索（含原文命中），每页 8 条分页，顶部统计条</td></tr>
-      <tr><td><code>/policies/:id</code></td><td>政策详情</td><td class="num">492</td><td>条件树、材料、时间节点、原文分段、同类推荐，一页读完不做判定</td></tr>
+      <tr><td><code>/</code></td><td>首页</td><td class="num">452</td><td>产品介绍、判定意见书预览、4 格数据统计、运行期 AI 能力四卡、六步链路与双入口（开始匹配 / 政策雷达 / 申报日历）</td></tr>
+      <tr><td><code>/policies</code></td><td>政策库</td><td class="num">450</td><td>32 份政策卡片，14 个分类筛选 + 模糊搜索（含原文命中），每页 8 条分页，顶部统计条</td></tr>
+      <tr><td><code>/policies/:id</code></td><td>政策详情</td><td class="num">493</td><td>条件树、材料、时间节点、原文分段、同类推荐，一页读完不做判定</td></tr>
       <tr><td><code>/match/:id</code></td><td>判定页</td><td class="num">398</td><td>动态表单 + 逐条判定 + 结论卡 + 材料清单 + 时间节点 + 原文高亮</td></tr>
-      <tr><td><code>/radar</code></td><td>政策雷达</td><td class="num">689</td><td>26 项共性画像 → 32 份政策四层分层（初筛适合 / 差几项 / 信息不够 / 不符），SVG 分布可视化</td></tr>
-      <tr><td><code>/calendar</code></td><td>申报日历</td><td class="num">451</td><td>60 个时间节点按月聚合，标责任方，区分「个人要办」与「学校流程」</td></tr>
-      <tr><td><code>/applications</code></td><td>我的申请</td><td class="num">582</td><td>申请单：材料勾选、时间节点勾选、四段阶段推进、截止倒计时与操作记录（未登录也能用，存本机）</td></tr>
-      <tr><td><code>/advisor</code></td><td>AI 顾问</td><td class="num">389</td><td>自然语言对话：Agent 选工具检索/判定，流式回答 + 工具卡片（含检索来源与分数）+ 判定卡片；支持语音输入与 <code>?q=</code> 直达</td></tr>
-      <tr><td><code>/import</code></td><td>截图导入</td><td class="num">147</td><td>上传政策截图 → 本地 OCR → 预览/复制文本 → 一键带去 AI 顾问提问</td></tr>
-      <tr><td><code>/login</code></td><td>登录注册</td><td class="num">156</td><td>单栏表单，演示账号一键填入</td></tr>
-      <tr><td><code>/account</code></td><td>个人中心</td><td class="num">551</td><td>判定记录、填报进度、画像概览、本地数据清除（需登录）</td></tr>
+      <tr><td><code>/radar</code></td><td>政策雷达</td><td class="num">686</td><td>26 项共性画像 → 32 份政策四层分层（初筛适合 / 差几项 / 信息不够 / 不符），SVG 分布可视化</td></tr>
+      <tr><td><code>/calendar</code></td><td>申报日历</td><td class="num">449</td><td>60 个时间节点按月聚合，标责任方，区分「个人要办」与「学校流程」</td></tr>
+      <tr><td><code>/applications</code></td><td>我的申请</td><td class="num">583</td><td>申请单：材料勾选、时间节点勾选、四段阶段推进、截止倒计时与操作记录（未登录也能用，存本机）</td></tr>
+      <tr><td><code>/advisor</code></td><td>AI 顾问</td><td class="num">424</td><td>自然语言对话：Agent 选工具检索/判定，流式回答 + 工具卡片（含检索来源与分数）+ 判定卡片；支持语音输入与 <code>?q=</code> 直达</td></tr>
+      <tr><td><code>/import</code></td><td>截图导入</td><td class="num">169</td><td>上传政策截图 → 本地 OCR → 预览/复制文本 → 一键带去 AI 顾问提问</td></tr>
+      <tr><td><code>/login</code></td><td>登录注册</td><td class="num">202</td><td>双栏品牌介绍 + 表单，演示账号一键填入</td></tr>
+      <tr><td><code>/account</code></td><td>个人中心</td><td class="num">548</td><td>判定记录、填报进度、画像概览、本地数据清除（需登录）</td></tr>
     </tbody>
   </table>
   <p class="tbl-cap"><b>表 7-1</b>　11 个路由。前 7 个无需登录即可使用，申请单在未登录时自动落浏览器本地；
-    新增的 AI 顾问与截图导入在静态部署下自动降级为提示卡片，不阻塞判定主线。</p>
+    静态部署下 <code>/advisor</code> 展示 2026-12-24 服务端真实运行的完整回放，<code>/import</code> 提供真实 OCR 示例，其余页面完全离线运行，交互式提问需服务端版。</p>
 
   <h2 class="sec"><span class="n">7.2</span>三条主线的页面配合</h2>
   <div class="three">
@@ -42,7 +42,7 @@
   <table class="compact">
     <thead><tr><th style="width:20%">组件</th><th style="width:11%">行数</th><th>设计要点</th></tr></thead>
     <tbody>
-      <tr><td><code>ProfileForm.vue</code></td><td class="num">189</td><td>按 <code>fields[].group</code> 分组渲染 text/number/boolean/select/multiselect 五种控件；
+      <tr><td><code>ProfileForm.vue</code></td><td class="num">190</td><td>按 <code>fields[].group</code> 分组渲染 text/number/boolean/select/multiselect 五种控件；
         number 带单位后缀（年、%、人），select 支持「请选择」空态；受控组件 + 统一的 <code>v-model:profile</code></td></tr>
       <tr><td><code>VerdictReport.vue</code></td><td class="num">296</td><td>结论卡（三档配色）+ 四状态计数 + 通道卡片 + 逐条判定（默认展开不通过的）+ 材料清单 + 时间节点 + 接下来做什么</td></tr>
       <tr><td><code>PolicyText.vue</code></td><td class="num">126</td><td>渲染 <code>originalText</code> 分段，把判定命中的 <code>quote</code> 用 <code>mark</code> 高亮；
@@ -57,7 +57,7 @@
   <h2 class="sec"><span class="n">7.4</span>双主题：一套语义 token，两个色板</h2>
   <p>早期版本把颜色写死在组件里，改深色主题时要逐个页面改 <code>bg-white</code>/<code>text-slate-900</code>，漏改就会出现「深色页面里一块白卡」。
   后来统一改成<b>只用语义类名</b>：组件写 <code>bg-surface</code>/<code>text-ink</code>/<code>border-line</code>/<code>text-on-brand</code>，
-  颜色值集中在 CSS 变量里，切换主题只换变量。</p>
+  颜色值集中在 CSS 变量里，切换主题只换变量。2026-12-25 视觉升级进一步确立「靛青 + 朱砂 + 泥金 + 宣纸」的新中式档案纸面美学：新增泥金色阶（浅色 #b0864a / 深色 #c9a56a）、纸纹与纸面阴影 token，并在 <code>@layer components</code> 统一 <code>.paper-card</code> / <code>.feature-card</code> / <code>.page-head</code> / <code>.numeral</code> / <code>.btn-primary</code> 等类，11 个视图与 6 个组件复用，首页以「判定意见书」预览作为视觉锚点。</p>
   <table class="compact">
     <thead><tr><th style="width:16%">语义 token</th><th style="width:30%">靛青朱印（默认浅色）</th><th>墨夜靛蓝（深色）</th></tr></thead>
     <tbody>
