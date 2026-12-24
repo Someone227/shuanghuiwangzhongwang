@@ -18,13 +18,13 @@
 
 ```bash
 node docs/tech-report/build.mjs        # 生成 report.html
-node docs/tech-report/make-pdf.mjs     # 生成 PDF 到桌面
+node docs/tech-report/make-pdf.mjs     # 生成 PDF 到 docs/能申吗-技术文档-v2.0.pdf
 ```
 
 构建依赖本机 Microsoft Edge（CDP 远程调试端口），无需安装额外 npm 包。
 
 ## 提交版本
 
-- 文档版本：v2.0（2026-12-14）
-- 对应代码提交：`feat/national-ai` 分支
+- 文档版本：v2.0（2026-12-24）
+- 对应代码提交：`0594fbc`（`main` 分支）
 - PDF：`能申吗-技术文档-v2.0.pdf`，A4 / 30 页（比赛要求 ≤30 页）

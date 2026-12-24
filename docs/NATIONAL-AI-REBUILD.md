@@ -1,6 +1,6 @@
-# 国赛 AI 改造进度（feat/national-ai）
+# 国赛 AI 改造进度（已合并 main）
 
-> 最后更新：2026-12-14 12:50 · 分支 `feat/national-ai` · `main` 保持旧版可回滚
+> 最后更新：2026-12-24 · 功能代码基线 `0594fbc`（`main` 与 `feat/national-ai` 一致）· 静态演示 `gh-pages` 部署 `6dd0711`
 
 ## 目标
 
@@ -16,36 +16,49 @@
 | D3 前端 | `/advisor` 对话页：工具卡片、判定卡片、流式渲染、停止/清空 | `b3a02ea` |
 | D4 RAG | 418 块语料 + bge-small-zh（q8）+ 余弦检索 + 混合检索（阈值 0.5）+ 索引入库 | `d7538d0` |
 | D5 MCP | stdio MCP Server，5 工具对外暴露，SDK Client 实测通过 | `3bad7e8` |
-| D6-7 多模态 | 截图 OCR（本地 tesseract，115 字/置信度 90）+ 语音输入（Web Speech API）+ `/import` 页 | `254b23f` |
-| D8 技术文档 v2 | 第 4 章 AI 架构重写（建库期编译 + 运行期 Agent/RAG/MCP/多模态 + 降级链）、数字更新（11 路由/27 端点/106 测试/13 文件）、附录压至 2 页、全文 30 页；输出《能申吗-技术文档-v2.0.pdf》 | 本次提交 |
+| D6-7 多模态 | 截图 OCR（本地 tesseract，chi_sim）+ 语音输入（Web Speech API）+ `/import` 页 | `254b23f` |
+| D8 技术文档 v2 | 第 4 章 AI 架构重写（建库期编译 + 运行期 Agent/RAG/MCP/多模态 + 降级链）、附录压至 2 页、全文 30 页 | `3fb84bf` |
+| D9 收口 | RAG 来源/分数/片段可视化；离线评测 32 正 + 8 负（Recall@3 100%、MRR 0.979）；字段清洗修复；MCP 演示脚本；README/截图/文档同步 | `f05d888`、`79f9f6d` |
+| D10 在线演示与隐私清理 | 静态版 `/advisor` 真实运行回放、`/import` 真实 OCR 示例、首页运行期 AI 展示；仓库本机路径清理；GitHub topics 补齐 | `0594fbc` |
+| D11 README v2 | README 重写 + LICENSE + 技术文档 v2.0 PDF 入库 | `51d15b7` |
+| D13 质量门 | 111 项测试（13 个测试文件）全过；前后端 typecheck/build 全过；静态版线上逐页验证 | 见下 |
 
 ## 验证基线（下次改动后必须复跑）
 
-- 服务端：`cd server && .\node_modules\.bin\tsc.cmd --noEmit -p tsconfig.json`
-- 测试：`cd server && .\node_modules\.bin\tsx.cmd --test "src/**/*.test.ts"` → 当前 **106 项全过**
-- 前端：`cd web && .\node_modules\.bin\vue-tsc.cmd --noEmit`
+- 安装与启动：Node.js ≥ 20.19、pnpm ≥ 9；`pnpm install` → `pnpm dev`（前端 `http://localhost:5173`、后端 `http://localhost:8787`）
+- 测试：`pnpm test` → 当前 **111 项全过**（13 个测试文件）
+- 类型检查：`pnpm typecheck`（web + server）
+- 构建：`pnpm build`
 - 端到端：`pnpm dev` 后打开 `http://localhost:5173/advisor`，问「我是大二本科生，家里务农，家庭年收入 3 万，能申请助学金吗」
+- 静态版发布：`pnpm --filter server exec tsx scripts/export-static-data.mjs` → `pnpm --filter web run build:pages` → `node tools/deploy-pages.mjs`
 
 ## 环境说明
 
-- Node.js ≥ 20.19 加入 PATH 即可（`node -v` 验证）
-- 模型缓存：`data/rag/models/`（约 40MB，已 gitignore）；重建索引：`pnpm --filter server exec tsx scripts/build-rag-index.ts`
-- `.env` 需要 `DEEPSEEK_API_KEY`（服务端从仓库根目录兜底加载，`config.ts` 已修）
+- 模型缓存：`data/rag/models/`（`Xenova/bge-small-zh-v1.5` q8，约 24.5MB，已 gitignore）；RAG 索引 `data/rag/index.json`（约 2.1MB）随仓库提交；重建索引：`pnpm --filter server exec tsx scripts/build-rag-index.ts`
+- OCR 语言包：`data/vision/tessdata/chi_sim.traineddata`（约 2.5MB，已 gitignore）；首次语义检索/OCR 需联网下载一次，之后可离线复跑
+- RAG 语义检索失败时 `search_policies` 自动降级为纯关键词检索，判定引擎不受影响
+- `.env` 需要 `DEEPSEEK_API_KEY`（服务端从仓库根目录兜底加载，`config.ts` 已修）；不配 Key 仍可完整使用判定、政策库、雷达、日历与申请进度
 - 静态版（GitHub Pages）无后端：`/advisor` 为 2026-12-24 服务端真实运行回放，`/import` 附 OCR 真实识别示例
 
-## 待办
+## 归档材料
 
-| 日期 | 任务 |
+- 技术文档：`docs/能申吗-技术文档-v2.0.pdf`（A4 / 30 页，≤30 页要求）；源文件 `docs/tech-report/`
+- AI 协同记录：`docs/ai-log/`（建库期 32 份抽取留痕 + M8 改造记录 + M9 收口记录）
+- 视频脚本：`docs/video-script.md`（7:00 版，供后续录制）
+- 在线演示：<https://someone227.github.io/shuanghuiwangzhongwang/>
+
+## 收尾状态
+
+| 事项 | 状态 |
 | --- | --- |
-| 12/14-12/16 | ~~D8-10 技术文档 v2~~ → 已完成 30 页定稿；剩：目录页码已核对一致、12/26 前回填最终提交 SHA（现写 feat/national-ai 分支） |
-| 12/14 ✅ | D11 README v2 完成，提交 51d15b7（README v2 + LICENSE + 技术文档 v2.0 PDF 入库）。待办：B 站视频链接仍省赛版 BV147sd6vEzq，D12 录新视频后替换（README:320） |
-| 12/18 | D12 演示视频重录（5-8 分钟，含 Agent/RAG/OCR 演示），当晚传 B 站 |
-| 12/14 ✅ | D13 提前完成：106 项测试全过、tsc/vue-tsc/build 全过、gh-pages 已发布 v2.0 静态版（commit c87eaf6）并线上验证 4 页面、ai-log 补国赛 M8 证据。剩 D12 视频（用户自理）、D14 提交、12/26 回填 SHA |
-| 12/20 | D14 **提交**（官网个人中心，12/27 15:00 截止） |
-| 12/21-12/27 | 缓冲（B 站审核、意外处理） |
+| 技术文档回填最终提交与分支、PDF 重建校验 | ✅ 功能基线 `0594fbc`（main 分支），PDF 30 页 |
+| 进度文档与 README 一致性 | ✅ 111 测试 / 29 端点 / 13 测试文件；RAG/OCR 首次下载说明已补 |
+| GitHub Pages 静态版 v2 发布与线上验证 | ✅ `gh-pages` 部署 `6dd0711`，三页面 DOM 验证通过 |
+| D12 演示视频（5–8 分钟 1080p 普通话） | ⏭️ 用户决定跳过，未录制（脚本保留在 `docs/video-script.md`；README 材料表保留待补状态） |
+| D14 官网个人中心提交 | ⏳ 待用户本人操作，官方截止 2026-12-27 15:00 |
 
 ## 关键风险
 
 - 多模态语音输入未在自动化环境验证（需麦克风权限）
 - RAG 阈值 0.5 是按当前 418 块语料实测定的，换语料要重测分布
-- 国赛一等奖需要多模态+交互创新同时到顶，当前改造目标为二等奖（84~89 分区间）
+- 国赛未附新版演示视频，为已知的提交材料缺口

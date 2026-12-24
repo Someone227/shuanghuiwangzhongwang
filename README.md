@@ -206,6 +206,8 @@ pnpm dev          # 前端 http://localhost:5173 · 后端 http://localhost:8787
 
 **不配置 API Key 也能完整使用**：政策库已随仓库提交，判定全部在本地完成；只有 AI 顾问与重新抽取政策需要 Key（`cp .env.example .env` 后填入 `DEEPSEEK_API_KEY`，重启后端即可）。
 
+**首次使用语义检索或 OCR 时需联网一次**：本地嵌入模型 `Xenova/bge-small-zh-v1.5`（q8 量化，约 24.5 MB）会自动下载到 `data/rag/models/`，OCR 中文语言包 `chi_sim`（约 2.5 MB）会下载到 `data/vision/tessdata/`；两者已在 `.gitignore` 中，下载完成后可离线复跑。语义检索不可用（例如模型未下载且无网络）时，`search_policies` 自动降级为纯关键词检索，判定引擎与政策库不受影响。重建 RAG 索引：`pnpm --filter server exec tsx scripts/build-rag-index.ts`。
+
 **演示账号**（登录页左侧有「一键填入」按钮）：
 
 | 账号 | 密码 |
@@ -351,7 +353,7 @@ node tools/mcp-demo.mjs         # 真实 MCP stdio 客户端：initialize → to
 | AI 协同过程证据 | ✅ | [docs/ai-log/](./docs/ai-log/)、`review` 复核记录 |
 | API Key 不入库 | ✅ | `.env` 已被 `.gitignore` 排除，仓库只提供 `.env.example` |
 | 公网在线演示（加分项） | ✅ | <https://someone227.github.io/shuanghuiwangzhongwang/> |
-| 演示视频 5–8 分钟 · 1080p · 普通话 | ⏳ | 国赛版录制中（脚本见 [docs/video-script.md](./docs/video-script.md)）；上传后补充 B 站链接。省赛版存档：[BV147sd6vEzq](https://www.bilibili.com/video/BV147sd6vEzq/) |
+| 演示视频 5–8 分钟 · 1080p · 普通话 | ⏳ | 国赛版待录制（脚本见 [docs/video-script.md](./docs/video-script.md)）；省赛版存档：[BV147sd6vEzq](https://www.bilibili.com/video/BV147sd6vEzq/) |
 
 技术文档源文件在 `docs/tech-report/`（HTML 章节 + 构建脚本），可重新生成 PDF。
 
