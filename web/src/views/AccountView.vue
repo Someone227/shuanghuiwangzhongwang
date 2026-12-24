@@ -10,6 +10,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 
+import AppIcon from '@/components/AppIcon.vue';
 import { RADAR_SLOTS, scanBundles, type RadarResult, type RadarSlot } from '@domain/radar';
 import { getRadarData } from '@/lib/api';
 import { fetchApplications, isSettled, type Application } from '@/lib/applications';
@@ -333,12 +334,16 @@ onMounted(load);
           </span>
         </header>
 
-        <div v-if="loading" class="space-y-3 p-5">
+        <div v-if="loading" class="space-y-3 p-5" role="status" aria-live="polite">
+          <span class="sr-only">正在加载填报进度…</span>
           <div class="h-12 animate-pulse rounded-xl bg-surface-3" />
           <div class="h-12 animate-pulse rounded-xl bg-surface-3" />
         </div>
 
         <div v-else-if="progress.length === 0" class="px-5 py-8 text-center">
+          <span class="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-faint">
+            <AppIcon name="clipboard" :size="18" />
+          </span>
           <p class="text-sm text-muted">没有填到一半的政策</p>
           <p class="mt-1 text-xs text-faint">去政策库挑一份填起来，进度会自动接上</p>
           <RouterLink
@@ -393,6 +398,9 @@ onMounted(load);
         </header>
 
         <div v-if="answeredCount === 0" class="px-5 py-8 text-center">
+          <span class="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-faint">
+            <AppIcon name="radar" :size="18" />
+          </span>
           <p class="text-sm text-muted">还没填过画像</p>
           <p class="mt-1 text-xs text-faint">填一次 26 项共性信息，就能一次看到 32 份政策的分层结论</p>
           <RouterLink
@@ -471,12 +479,16 @@ onMounted(load);
 
       <p v-if="error" class="px-5 py-4 text-sm text-rose-600">{{ error }}</p>
 
-      <div v-if="loading" class="space-y-3 p-5">
+      <div v-if="loading" class="space-y-3 p-5" role="status" aria-live="polite">
+        <span class="sr-only">正在加载判定记录…</span>
         <div class="h-16 animate-pulse rounded-xl bg-surface-3" />
         <div class="h-16 animate-pulse rounded-xl bg-surface-3" />
       </div>
 
       <div v-else-if="records.length === 0" class="px-5 py-10 text-center">
+        <span class="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-faint">
+          <AppIcon name="clock" :size="18" />
+        </span>
         <p class="text-sm text-muted">还没有判定记录</p>
         <p class="mt-1 text-xs text-faint">去政策库填一份自己的情况，判定后会自动记在这里</p>
         <RouterLink

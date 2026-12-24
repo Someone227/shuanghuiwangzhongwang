@@ -3,6 +3,8 @@ import { onMounted, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 
 import { listPolicies } from '@/lib/api';
+import AppIcon from '@/components/AppIcon.vue';
+import VerdictRing from '@/components/VerdictRing.vue';
 
 const steps = [
   { no: '01', title: '政策入库', desc: '原文来自教育部、全国学生资助管理中心官网，逐字存档不加工' },
@@ -92,14 +94,22 @@ const statItems = [
   { label: '个表单字段 · 已归并为 26 项画像', key: 'fields' as const },
   { label: '份申请材料', key: 'materials' as const },
 ];
+
+/** 首页预览用的静态判定结果（只作示意，不参与真实判定） */
+const previewSegments = [
+  { key: 'pass', label: '符合', value: 4, stroke: 'stroke-emerald-500' },
+  { key: 'unknown', label: '待补充', value: 1, stroke: 'stroke-amber-500' },
+];
 </script>
 
 <template>
   <div class="mx-auto max-w-6xl px-6 py-16">
-    <div class="max-w-4xl">
+    <div class="grid items-center gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+      <div class="max-w-4xl">
       <span
         class="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700"
       >
+        <AppIcon name="sparkles" :size="13" />
         已收录 {{ totals?.policies ?? 32 }} 份国家级政策 · 逐条判定 + 原文回溯
       </span>
 
@@ -120,20 +130,23 @@ const statItems = [
       <div class="mt-8 flex flex-wrap gap-3">
         <RouterLink
           to="/policies"
-          class="rounded-lg bg-brand-600 px-6 py-3 text-sm font-medium text-on-brand shadow-sm transition hover:bg-brand-700"
+          class="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-6 py-3 text-sm font-medium text-on-brand shadow-sm transition hover:bg-brand-700"
         >
-          开始匹配 →
+          开始匹配
+          <AppIcon name="arrow-right" :size="16" />
         </RouterLink>
         <RouterLink
           to="/radar"
-          class="rounded-lg border border-brand-300 bg-brand-50 px-6 py-3 text-sm font-medium text-brand-700 transition hover:border-brand-400 hover:bg-brand-100"
+          class="inline-flex items-center gap-2 rounded-lg border border-brand-300 bg-brand-50 px-6 py-3 text-sm font-medium text-brand-700 transition hover:border-brand-400 hover:bg-brand-100"
         >
+          <AppIcon name="radar" :size="16" />
           政策雷达
         </RouterLink>
         <RouterLink
           to="/calendar"
-          class="rounded-lg border border-line-2 bg-surface px-6 py-3 text-sm font-medium text-ink-2 transition hover:border-brand-400 hover:text-brand-700"
+          class="inline-flex items-center gap-2 rounded-lg border border-line-2 bg-surface px-6 py-3 text-sm font-medium text-ink-2 transition hover:border-brand-400 hover:text-brand-700"
         >
+          <AppIcon name="calendar" :size="16" />
           看全年申报日历
         </RouterLink>
       </div>
@@ -141,7 +154,65 @@ const statItems = [
       <p class="mt-3 text-xs text-faint">无需注册、无需 API Key，打开就能用。</p>
     </div>
 
-    <section v-if="totals" class="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-4">
+      <!-- 首屏视觉锚点：一张真实产品的判定结果预览（静态示意） -->
+      <aside class="relative isolate" aria-label="判定结果预览示例">
+        <div
+          class="absolute -inset-3 -z-10 rounded-[2rem] bg-gradient-to-br from-brand-100/70 via-brand-50/40 to-transparent dark:from-brand-900/40 dark:via-brand-950/20"
+          aria-hidden="true"
+        />
+        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-[11px] font-medium tracking-wider text-emerald-800/70">判定结论 · 示例</p>
+              <h2 class="mt-1 text-2xl font-bold text-emerald-900">大概率可以申</h2>
+            </div>
+            <span class="verdict-seal shrink-0 text-emerald-700">符合</span>
+          </div>
+          <p class="mt-3 text-sm leading-relaxed text-emerald-900/90">
+            5 项必满足条件里 4 项符合，还有 1 项待补充。
+          </p>
+
+          <div class="mt-4 flex items-center gap-4 rounded-xl bg-surface/75 p-3">
+            <VerdictRing
+              :segments="previewSegments"
+              center-value="80%"
+              center-label="符合率"
+              :size="88"
+              aria-label="示例：4 项符合，1 项待补充"
+            />
+            <div class="min-w-0">
+              <p class="truncate text-sm font-semibold text-ink">国家励志奖学金</p>
+              <p class="mt-1 text-xs text-muted">4 项符合 · 1 项待补充</p>
+              <p class="mt-1 text-[11px] text-faint">本地规则引擎逐条判定</p>
+            </div>
+          </div>
+
+          <ul class="mt-3 space-y-2 text-xs">
+            <li class="flex items-start gap-2 text-emerald-900/90">
+              <span class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                <AppIcon name="check" :size="10" :stroke-width="2.4" />
+              </span>
+              二年级以上全日制本科 · 已满足
+            </li>
+            <li class="flex items-start gap-2 text-emerald-900/90">
+              <span class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                <AppIcon name="check" :size="10" :stroke-width="2.4" />
+              </span>
+              家庭经济困难认定 · 已满足
+            </li>
+            <li class="flex items-start gap-2 text-amber-900/90">
+              <span class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                <AppIcon name="alert" :size="10" :stroke-width="2.4" />
+              </span>
+              学业成绩排名前 30% · 待补充
+            </li>
+          </ul>
+          <p class="mt-3 text-[11px] text-emerald-900/60">示意预览 · 真实结果按你填写的情况逐条计算</p>
+        </div>
+      </aside>
+    </div>
+
+    <section v-if="totals" class="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-sm sm:grid-cols-4">
       <div v-for="item in statItems" :key="item.key" class="bg-surface px-5 py-6">
         <div class="font-mono text-3xl font-semibold tabular-nums text-ink">{{ display[item.key] }}</div>
         <div class="mt-1 text-xs text-muted">{{ item.label }}</div>
@@ -166,7 +237,7 @@ const statItems = [
           v-for="(step, index) in steps"
           :key="step.no"
           :style="{ '--i': index }"
-          class="stagger-item rounded-2xl border border-line bg-surface p-5 transition hover:border-brand-300 hover:shadow-sm"
+          class="stagger-item rounded-2xl border border-line bg-surface p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md"
         >
           <div class="flex items-baseline gap-3">
             <span class="font-mono text-xs font-semibold text-brand-500">{{ step.no }}</span>
@@ -189,9 +260,10 @@ const statItems = [
         </div>
         <RouterLink
           to="/radar"
-          class="shrink-0 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-medium text-on-brand transition hover:bg-brand-700"
+          class="inline-flex shrink-0 items-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-medium text-on-brand transition hover:bg-brand-700"
         >
-          打开政策雷达 →
+          <AppIcon name="radar" :size="15" />
+          打开政策雷达
         </RouterLink>
       </div>
     </section>
@@ -207,9 +279,10 @@ const statItems = [
         </div>
         <RouterLink
           to="/calendar"
-          class="shrink-0 rounded-lg bg-invert dark:bg-surface-3 px-5 py-2.5 text-sm font-medium text-on-brand dark:text-ink transition hover:bg-brand-600"
+          class="inline-flex shrink-0 items-center gap-2 rounded-lg bg-invert dark:bg-surface-3 px-5 py-2.5 text-sm font-medium text-on-brand dark:text-ink transition hover:bg-brand-600"
         >
-          打开申报日历 →
+          <AppIcon name="calendar" :size="15" />
+          打开申报日历
         </RouterLink>
       </div>
     </section>
@@ -217,7 +290,10 @@ const statItems = [
     <section class="mt-6 rounded-2xl border border-line bg-surface p-6">
       <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div class="max-w-2xl">
-          <h2 class="text-base font-semibold text-ink">大模型只用在「建库」这一步</h2>
+          <h2 class="flex items-center gap-2 text-base font-semibold text-ink">
+            <AppIcon name="sparkles" :size="16" class="text-brand-500" />
+            大模型只用在「建库」这一步
+          </h2>
           <p class="mt-2 text-sm leading-relaxed text-ink-2">
             政策解析是最难的一步，交给 DeepSeek：一次调用把原文抽成条件树，抽取请求与响应全部留档在
             <code class="rounded bg-surface-3 px-1 py-0.5 text-xs">docs/ai-log</code>，可审计、可复现。

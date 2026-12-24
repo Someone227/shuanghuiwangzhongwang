@@ -6,6 +6,7 @@ import { hitSnippet, matchScore } from '@domain/search';
 
 import type { PolicySummary } from '@/lib/api';
 import { getPolicy, listPolicies } from '@/lib/api';
+import AppIcon from '@/components/AppIcon.vue';
 
 /** 分类筛选的固定顺序：先高校资助，再升学就业，最后基础教育与民生兜底 */
 const CATEGORY_ORDER = [
@@ -58,6 +59,33 @@ const categories = computed(() => {
   const rest = [...seen].filter((c) => !CATEGORY_ORDER.includes(c));
   return ['全部', ...ordered, ...rest];
 });
+
+/** 政策库统计：四个数字，给「32 份、339 条条件」一个直观的量级 */
+const totals = computed(() =>
+  policies.value.reduce(
+    (acc, p) => ({
+      policies: acc.policies + 1,
+      conditions: acc.conditions + p.stats.conditions,
+      fields: acc.fields + p.stats.fields,
+      materials: acc.materials + p.stats.materials,
+    }),
+    { policies: 0, conditions: 0, fields: 0, materials: 0 },
+  ),
+);
+
+/** 分类分布：沿用目录顺序画横向条形，点分类可直接筛选 */
+const categoryBars = computed(() => {
+  const counts = new Map<string, number>();
+  for (const p of policies.value) {
+    const key = p.category || '未分类';
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return categories.value
+    .filter((c) => c !== '全部')
+    .map((name) => ({ name, count: counts.get(name) ?? 0 }))
+    .filter((entry) => entry.count > 0);
+});
+const maxCategoryCount = computed(() => Math.max(1, ...categoryBars.value.map((entry) => entry.count)));
 
 /**
  * 原文语料：用户开始搜关键词后再懒加载 32 份政策全文（约 700KB，只加载一次）。
@@ -161,18 +189,95 @@ onMounted(load);
       </p>
     </header>
 
-    <div v-if="loading" class="mt-10 grid gap-4 sm:grid-cols-2">
+    <div v-if="loading" class="mt-10 grid gap-4 sm:grid-cols-2" role="status" aria-live="polite">
+      <span class="sr-only">正在加载政策库…</span>
       <div v-for="i in 8" :key="i" class="h-48 animate-pulse rounded-2xl border border-line bg-surface" />
     </div>
 
-    <div v-else-if="error" class="mt-10 rounded-2xl border border-rose-200 bg-rose-50 p-6">
-      <h2 class="text-base font-semibold text-rose-800">政策库加载失败</h2>
-      <p class="mt-1 text-sm text-rose-700">{{ error }}</p>
-      <button type="button" class="mt-3 rounded-lg bg-rose-600 px-4 py-2 text-sm text-on-brand" @click="load">重试</button>
+    <div v-else-if="error" class="mt-10 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-6">
+      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+        <AppIcon name="alert" :size="18" />
+      </span>
+      <div>
+        <h2 class="text-base font-semibold text-rose-800">政策库加载失败</h2>
+        <p class="mt-1 text-sm text-rose-700">{{ error }}</p>
+        <button type="button" class="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-sm text-on-brand transition hover:bg-rose-700" @click="load">
+          <AppIcon name="refresh" :size="14" />
+          重试
+        </button>
+      </div>
     </div>
 
     <template v-else>
-      <div class="mt-8 flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+      <!-- 政策库一览：四个数字 + 分类分布 -->
+      <section class="mt-8 rounded-2xl border border-line bg-surface p-5 shadow-sm">
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-ink">政策库一览</h2>
+            <p class="mt-0.5 text-xs text-muted">全部数据来自逐条结构化与人工复核 · 点击分类可筛选</p>
+          </div>
+          <p class="text-[11px] text-faint">共 {{ policies.length }} 份政策</p>
+        </div>
+
+        <dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div class="rounded-xl bg-surface-2 px-3 py-3">
+            <dt class="text-xs text-muted">份国家级政策</dt>
+            <dd class="mt-1 text-2xl font-bold tabular-nums text-ink">{{ totals.policies }}</dd>
+          </div>
+          <div class="rounded-xl bg-surface-2 px-3 py-3">
+            <dt class="text-xs text-muted">条可判定条件</dt>
+            <dd class="mt-1 text-2xl font-bold tabular-nums text-ink">{{ totals.conditions }}</dd>
+          </div>
+          <div class="rounded-xl bg-surface-2 px-3 py-3">
+            <dt class="text-xs text-muted">个条件字段</dt>
+            <dd class="mt-1 text-2xl font-bold tabular-nums text-ink">{{ totals.fields }}</dd>
+          </div>
+          <div class="rounded-xl bg-surface-2 px-3 py-3">
+            <dt class="text-xs text-muted">份申请材料</dt>
+            <dd class="mt-1 text-2xl font-bold tabular-nums text-ink">{{ totals.materials }}</dd>
+          </div>
+        </dl>
+
+        <div class="mt-5 border-t border-line-sub pt-4">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-semibold text-ink">按政策类别分布</h3>
+            <span class="text-[11px] text-faint">{{ categoryBars.length }} 个类别</span>
+          </div>
+          <div class="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            <button
+              v-for="entry in categoryBars"
+              :key="entry.name"
+              type="button"
+              class="group flex items-center gap-2 rounded-lg px-1 py-0.5 text-left transition hover:bg-surface-2"
+              :aria-pressed="activeCategory === entry.name"
+              :title="`筛选「${entry.name}」`"
+              @click="activeCategory = activeCategory === entry.name ? '全部' : entry.name"
+            >
+              <span
+                class="w-16 shrink-0 truncate text-xs"
+                :class="activeCategory === entry.name ? 'font-semibold text-brand-700' : 'text-muted'"
+              >
+                {{ entry.name }}
+              </span>
+              <span class="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-3">
+                <span
+                  class="block h-full rounded-full transition-all duration-300"
+                  :class="activeCategory === entry.name ? 'bg-brand-600' : 'bg-brand-400 group-hover:bg-brand-500'"
+                  :style="{ width: `${(entry.count / maxCategoryCount) * 100}%` }"
+                />
+              </span>
+              <span
+                class="w-5 shrink-0 text-right text-xs tabular-nums"
+                :class="activeCategory === entry.name ? 'text-brand-700' : 'text-faint'"
+              >
+                {{ entry.count }}
+              </span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div class="mt-4 flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex flex-wrap gap-2">
           <button
             v-for="c in categories"
@@ -196,10 +301,7 @@ onMounted(load);
             placeholder="搜名称、发布单位、原文关键词"
             class="w-full rounded-lg border border-line bg-surface py-2 pr-3 pl-9 text-sm text-ink-2 placeholder:text-faint focus:border-brand-400 focus:outline-none"
           />
-          <svg class="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-faint" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" stroke-linecap="round" />
-          </svg>
+          <AppIcon name="search" :size="16" class="pointer-events-none absolute top-2.5 left-3 text-faint" />
         </label>
       </div>
 
@@ -211,6 +313,9 @@ onMounted(load);
       </p>
 
       <div v-if="filtered.length === 0" class="mt-8 rounded-2xl border border-dashed border-line-2 bg-surface px-6 py-12 text-center">
+        <span class="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-faint">
+          <AppIcon name="search" :size="18" />
+        </span>
         <p class="text-sm text-muted">
           {{ corpusLoading ? '正在加载原文索引，稍等一下……' : '没有匹配的政策，换个关键词或分类试试。' }}
         </p>
@@ -228,7 +333,7 @@ onMounted(load);
           v-for="(policy, index) in paged"
           :key="policy.id"
           :style="{ '--i': index }"
-          class="stagger-item group flex flex-col rounded-2xl border border-line bg-surface p-5 transition hover:border-brand-300 hover:shadow-sm"
+          class="stagger-item group flex flex-col rounded-2xl border border-line bg-surface p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md"
         >
           <div class="flex flex-wrap items-center gap-2">
             <span

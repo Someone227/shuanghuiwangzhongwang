@@ -3,6 +3,7 @@ import { computed } from 'vue';
 
 import type { EvaluationResult, Policy } from '@/lib/api';
 import { VERDICT_META, overallTitle, overallTone } from '@/lib/verdict';
+import VerdictRing from '@/components/VerdictRing.vue';
 
 const props = defineProps<{
   result: EvaluationResult;
@@ -49,11 +50,25 @@ const channelHint = computed(() => {
 });
 
 const stats = computed(() => [
-  { key: 'pass', label: '符合', value: summary.value.pass, tone: 'text-emerald-600' },
-  { key: 'fail', label: '不符合', value: summary.value.fail, tone: 'text-rose-600' },
-  { key: 'unknown', label: '待补充', value: summary.value.unknown, tone: 'text-amber-600' },
-  { key: 'warn', label: '建议项', value: summary.value.warn, tone: 'text-muted' },
+  { key: 'pass', label: '符合', value: summary.value.pass, tone: 'text-emerald-600', dot: 'bg-emerald-500' },
+  { key: 'fail', label: '不符合', value: summary.value.fail, tone: 'text-rose-600', dot: 'bg-rose-500' },
+  { key: 'unknown', label: '待补充', value: summary.value.unknown, tone: 'text-amber-600', dot: 'bg-amber-500' },
+  { key: 'warn', label: '建议项', value: summary.value.warn, tone: 'text-muted', dot: 'bg-line-2' },
 ]);
+
+/** 环形进度：只统计参与结论的三类（warn 建议项不进入 requiredTotal） */
+const ringTotal = computed(() => summary.value.requiredTotal);
+const ringPercent = computed(() =>
+  ringTotal.value > 0 ? Math.round((summary.value.pass / ringTotal.value) * 100) : 0,
+);
+const ringSegments = computed(() => [
+  { key: 'pass', label: '符合', value: summary.value.pass, stroke: 'stroke-emerald-500' },
+  { key: 'fail', label: '不符合', value: summary.value.fail, stroke: 'stroke-rose-500' },
+  { key: 'unknown', label: '待补充', value: summary.value.unknown, stroke: 'stroke-amber-500' },
+]);
+const ringLabel = computed(
+  () => `必满足条件：符合 ${summary.value.pass} 项，不符合 ${summary.value.fail} 项，待补充 ${summary.value.unknown} 项`,
+);
 
 /** 引擎返回的是原始值（布尔/数字/数组），展示成用户能读懂的中文 */
 function formatActual(value: unknown): string {
@@ -83,12 +98,30 @@ function scrollTo(conditionId: string, docRef: string, quote: string): void {
       </div>
       <p class="mt-3 text-sm leading-relaxed opacity-90">{{ result.headline }}</p>
 
-      <dl class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <div v-for="item in stats" :key="item.key" class="rounded-lg bg-surface/70 px-3 py-2">
-          <dt class="text-xs text-muted">{{ item.label }}</dt>
-          <dd class="text-xl font-semibold tabular-nums" :class="item.tone">{{ item.value }}</dd>
-        </div>
-      </dl>
+      <div class="mt-4 flex flex-wrap items-center gap-4">
+        <VerdictRing
+          class="mx-auto sm:mx-0"
+          :segments="ringSegments"
+          :total="ringTotal"
+          :center-value="`${ringPercent}%`"
+          center-label="符合率"
+          :size="96"
+          :aria-label="ringLabel"
+        />
+        <dl class="grid min-w-[11rem] flex-1 grid-cols-2 gap-2 sm:grid-cols-4">
+          <div
+            v-for="item in stats"
+            :key="item.key"
+            class="rounded-lg bg-surface/70 px-3 py-2"
+          >
+            <dt class="flex items-center gap-1.5 text-xs text-muted">
+              <span class="h-1.5 w-1.5 shrink-0 rounded-full" :class="item.dot" aria-hidden="true" />
+              {{ item.label }}
+            </dt>
+            <dd class="text-xl font-semibold tabular-nums" :class="item.tone">{{ item.value }}</dd>
+          </div>
+        </dl>
+      </div>
       <p v-if="channelHint" class="mt-3 rounded-lg bg-surface/60 px-3 py-2 text-xs opacity-90">
         {{ channelHint }}
       </p>

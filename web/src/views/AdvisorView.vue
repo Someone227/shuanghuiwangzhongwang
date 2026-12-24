@@ -8,6 +8,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
+import AppIcon from '@/components/AppIcon.vue';
 import ToolCallCard from '@/components/ToolCallCard.vue';
 import { isStaticMode } from '@/lib/api';
 import {
@@ -204,11 +205,18 @@ onBeforeUnmount(stop);
 <template>
   <div class="mx-auto flex max-w-4xl flex-col px-4 py-6 sm:px-6">
     <header class="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <div class="min-w-0">
-        <h1 class="text-xl font-semibold tracking-tight">AI 政策顾问</h1>
-        <p class="mt-1 text-sm text-muted">
-          AI 负责听懂你的情况并追问；<span class="font-medium text-ink-2">能不能申，永远由确定性引擎算</span>，每条结论都能回到原文。
-        </p>
+      <div class="flex min-w-0 items-start gap-3">
+        <span
+          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-brand-500 text-on-brand shadow-sm dark:from-brand-500 dark:to-brand-600"
+        >
+          <AppIcon name="sparkles" :size="18" />
+        </span>
+        <div class="min-w-0">
+          <h1 class="text-xl font-semibold tracking-tight">AI 政策顾问</h1>
+          <p class="mt-1 text-sm text-muted">
+            AI 负责听懂你的情况并追问；<span class="font-medium text-ink-2">能不能申，永远由确定性引擎算</span>，每条结论都能回到原文。
+          </p>
+        </div>
       </div>
       <button
         v-if="turns.length > 0"
@@ -222,10 +230,13 @@ onBeforeUnmount(stop);
 
     <div
       v-if="isStaticMode"
-      class="mb-4 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-200"
+      class="mb-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-200"
     >
-      当前是在线演示版（纯静态、无后端），AI 对话需要服务端版；判定、雷达、日历等确定性功能不受影响。
-      <RouterLink to="/policies" class="ml-1 font-medium underline">去政策库 →</RouterLink>
+      <AppIcon name="info" :size="16" class="mt-0.5 shrink-0" />
+      <p>
+        当前是在线演示版（纯静态、无后端），AI 对话需要服务端版；判定、雷达、日历等确定性功能不受影响。
+        <RouterLink to="/policies" class="ml-1 font-medium underline">去政策库</RouterLink>
+      </p>
     </div>
 
     <div
@@ -233,43 +244,73 @@ onBeforeUnmount(stop);
       class="min-h-[24rem] flex-1 space-y-4 overflow-y-auto rounded-2xl border border-line bg-surface-2/50 p-4"
     >
       <div v-if="turns.length === 0" class="py-10 text-center">
-        <p class="text-sm text-muted">描述你的情况，或者直接问一份政策。</p>
-        <div class="mt-4 flex flex-wrap justify-center gap-2">
+        <span
+          class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 dark:bg-brand-900/40 dark:text-brand-300"
+        >
+          <AppIcon name="sparkles" :size="22" />
+        </span>
+        <p class="text-sm font-medium text-ink-2">描述你的情况，或者直接问一份政策。</p>
+        <p class="mt-1 text-xs text-muted">AI 会调用政策检索与逐条判定，每条结论都能回到原文</p>
+        <div class="mt-5 flex flex-wrap justify-center gap-2">
           <button
             v-for="example in examples"
             :key="example"
             type="button"
-            class="max-w-full rounded-full border border-line bg-surface px-3 py-1.5 text-left text-xs text-ink-2 transition hover:border-brand-300 hover:text-brand-700"
+            class="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-left text-xs text-ink-2 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:text-brand-700 hover:shadow"
             @click="send(example)"
           >
-            {{ example }}
+            <AppIcon name="sparkles" :size="12" class="shrink-0 text-brand-500" />
+            <span>{{ example }}</span>
           </button>
         </div>
       </div>
 
       <template v-for="turn in turns" :key="turn.id">
         <div v-if="turn.role === 'user'" class="flex justify-end">
-          <div class="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-brand-600 px-4 py-2.5 text-sm text-on-brand">
+          <div class="anim-pop max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-brand-600 px-4 py-2.5 text-sm text-on-brand shadow-sm">
             {{ turn.content }}
           </div>
         </div>
 
-        <div v-else class="space-y-2">
-          <div v-if="turn.tools.length > 0" class="space-y-1.5">
-            <ToolCallCard
-              v-for="entry in turn.tools"
-              :key="entry.call.id"
-              :call="entry.call"
-              :result="entry.result"
-            />
-          </div>
+        <div v-else class="flex items-start gap-2">
+          <span
+          class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-600 to-brand-500 text-on-brand shadow-sm dark:from-brand-500 dark:to-brand-600"
+          >
+            <AppIcon name="sparkles" :size="13" />
+          </span>
+
+          <div class="min-w-0 flex-1 space-y-2">
+            <div v-if="turn.tools.length > 0" class="space-y-1.5">
+              <p class="flex items-center gap-1.5 text-[11px] font-medium text-muted">
+                <AppIcon name="chart" :size="12" class="text-brand-500" />
+                调用工具 · 共 {{ turn.tools.length }} 次
+              </p>
+              <ol class="relative ml-2.5 space-y-1.5 border-l border-line pl-4">
+                <li v-for="entry in turn.tools" :key="entry.call.id" class="relative">
+                  <span
+                    class="absolute top-3.5 -left-[1.2rem] h-2.5 w-2.5 rounded-full ring-2 ring-surface-2"
+                    :class="
+                      entry.result
+                        ? entry.result.ok
+                          ? 'bg-emerald-500'
+                          : 'bg-rose-500'
+                        : 'animate-pulse bg-brand-400'
+                    "
+                  />
+                  <ToolCallCard :call="entry.call" :result="entry.result" />
+                </li>
+              </ol>
+            </div>
 
           <div
             v-if="turn.verdict"
             class="rounded-xl border border-brand-200 bg-brand-50/60 px-3 py-2.5 text-xs dark:border-brand-900/60 dark:bg-brand-950/20"
           >
             <div class="flex flex-wrap items-center gap-2">
-              <span class="rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-bold text-on-brand">确定性判定</span>
+              <span class="inline-flex items-center gap-1 rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-bold text-on-brand">
+                <AppIcon name="shield" :size="10" />
+                确定性判定
+              </span>
               <span class="font-medium text-ink">{{ turn.verdict.policyTitle }}</span>
             </div>
             <p class="mt-1.5 text-ink-2">{{ turn.verdict.headline }}</p>
@@ -283,7 +324,7 @@ onBeforeUnmount(stop);
 
           <div
             v-if="turn.content || turn.status"
-            class="max-w-[92%] whitespace-pre-wrap rounded-2xl rounded-bl-sm border border-line bg-surface px-4 py-2.5 text-sm leading-relaxed text-ink-2"
+            class="max-w-[92%] whitespace-pre-wrap rounded-2xl rounded-bl-sm border border-line bg-surface px-4 py-2.5 text-sm leading-relaxed text-ink-2 shadow-sm"
           >
             {{ turn.content }}<span
               v-if="turn.streaming"
@@ -294,10 +335,12 @@ onBeforeUnmount(stop);
 
           <p
             v-if="turn.error"
-            class="rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/20 dark:text-rose-300"
+            class="flex items-start gap-1.5 rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/20 dark:text-rose-300"
           >
-            {{ turn.error }}
+            <AppIcon name="alert" :size="13" class="mt-0.5 shrink-0" />
+            <span>{{ turn.error }}</span>
           </p>
+          </div>
         </div>
       </template>
     </div>
@@ -316,7 +359,7 @@ onBeforeUnmount(stop);
         "
         @click="toggleVoice"
       >
-        🎤
+        <AppIcon name="mic" :size="17" />
       </button>
       <textarea
         v-model="input"
@@ -326,16 +369,18 @@ onBeforeUnmount(stop);
         class="min-h-[3rem] flex-1 resize-y rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand-400 focus:outline-none disabled:opacity-60"
         @keydown="onKeydown"
       />
-      <button v-if="busy" type="button" class="h-10 shrink-0 rounded-xl border border-line bg-surface px-4 text-sm text-ink-2 transition hover:border-rose-200 hover:text-rose-600" @click="stop">
+      <button v-if="busy" type="button" class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-sm text-ink-2 transition hover:border-rose-200 hover:text-rose-600" @click="stop">
+        <AppIcon name="stop" :size="13" />
         停止
       </button>
       <button
         v-else
         type="button"
         :disabled="!canSend"
-        class="h-10 shrink-0 rounded-xl bg-brand-600 px-4 text-sm font-medium text-on-brand transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+        class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-brand-600 px-4 text-sm font-medium text-on-brand shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
         @click="send()"
       >
+        <AppIcon name="send" :size="14" />
         发送
       </button>
     </div>

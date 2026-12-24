@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 
+import AppIcon from '@/components/AppIcon.vue';
 import PolicyText from '@/components/PolicyText.vue';
 import ProfileForm from '@/components/ProfileForm.vue';
 import VerdictReport from '@/components/VerdictReport.vue';
@@ -227,17 +228,26 @@ async function locate(docRef: string, quote: string): Promise<void> {
     <RouterLink to="/policies" class="text-sm text-muted transition hover:text-brand-600">← 返回政策库</RouterLink>
 
     <!-- 加载中 -->
-    <div v-if="loading" class="mt-8 space-y-3">
+    <div v-if="loading" class="mt-8 space-y-3" role="status" aria-live="polite">
+      <span class="sr-only">正在加载政策…</span>
       <div class="h-8 w-2/3 animate-pulse rounded-lg bg-line" />
       <div class="h-4 w-1/2 animate-pulse rounded bg-surface-3" />
       <div class="mt-6 h-64 animate-pulse rounded-2xl bg-surface-3" />
     </div>
 
     <!-- 加载失败 -->
-    <div v-else-if="error" class="mt-8 rounded-2xl border border-rose-200 bg-rose-50 p-6">
-      <h2 class="text-base font-semibold text-rose-800">政策加载失败</h2>
-      <p class="mt-1 text-sm text-rose-700">{{ error }}</p>
-      <button type="button" class="mt-3 rounded-lg bg-rose-600 px-4 py-2 text-sm text-on-brand" @click="load">重试</button>
+    <div v-else-if="error" class="mt-8 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-6">
+      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+        <AppIcon name="alert" :size="18" />
+      </span>
+      <div>
+        <h2 class="text-base font-semibold text-rose-800">政策加载失败</h2>
+        <p class="mt-1 text-sm text-rose-700">{{ error }}</p>
+        <button type="button" class="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-sm text-on-brand transition hover:bg-rose-700" @click="load">
+          <AppIcon name="refresh" :size="14" />
+          重试
+        </button>
+      </div>
     </div>
 
     <template v-else-if="policy">
@@ -364,7 +374,10 @@ async function locate(docRef: string, quote: string): Promise<void> {
               {{ trackError }}
             </p>
             <div v-if="!result" class="rounded-2xl border border-dashed border-line-2 bg-surface p-10 text-center">
-              <p class="text-base font-medium text-ink-2">还没有判定结果</p>
+              <span class="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
+                <AppIcon name="shield" :size="22" />
+              </span>
+              <p class="mt-3 text-base font-medium text-ink-2">还没有判定结果</p>
               <p class="mx-auto mt-2 max-w-sm text-sm text-muted">
                 左侧按政策字段填一下自己的情况，点「开始判定」，就能看到逐条结论、差在哪、以及每条对应的原文条款。
               </p>

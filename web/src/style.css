@@ -5,71 +5,84 @@
 
 @theme {
   /* ============================================================
-     E · 青绿（浅色模式）
-     可信的政务感 + 一点年轻气，主色青绿，朱红只做点缀
+     A · 靛青朱印（浅色模式）
+     宣纸米白底 + 靛青主色 + 朱砂印记，标题宋体衬线，公文的方正感
      ============================================================ */
-  --color-brand-50: #ecf7f4;
-  --color-brand-100: #d2ede6;
-  --color-brand-200: #a7dbcf;
-  --color-brand-300: #74c2b1;
-  --color-brand-400: #40a795;
-  --color-brand-500: #1a8a78;
-  --color-brand-600: #0f6f5c;
-  --color-brand-700: #0d5a4c;
-  --color-brand-800: #0d483e;
-  --color-brand-900: #0c3b34;
-  --color-brand-950: #06231e;
+  --color-brand-50: #eff3f8;
+  --color-brand-100: #dde7f2;
+  --color-brand-200: #bfd2e5;
+  --color-brand-300: #94b3d0;
+  --color-brand-400: #628eb8;
+  --color-brand-500: #3d6c9f;
+  --color-brand-600: #2c5383;
+  --color-brand-700: #24436b;
+  --color-brand-800: #1e3658;
+  --color-brand-900: #1a2e49;
+  --color-brand-950: #0e1a2c;
 
-  /* 语义色：页面里的 slate / white 全部换成了这一套 */
-  --color-page: #f7f8f3;
-  --color-surface: #ffffff;
-  --color-surface-2: #f7f8f3;
-  --color-surface-3: #eef1ea;
-  --color-line-sub: #eef1ec;
-  --color-line: #dbe3db;
-  --color-line-2: #c8d3c9;
-  --color-ink: #15201c;
-  --color-ink-2: #33413a;
-  --color-muted: #5f7168;
-  --color-faint: #86948c;
-  --color-on-brand: #ffffff;
-  --color-invert: #15201c;
-  --color-accent: #c2410c;
+  /* 语义色：宣纸底 + 暖墨字 + 朱砂点缀 */
+  --color-page: #f6f1e6;
+  --color-surface: #fffdf8;
+  --color-surface-2: #faf6ec;
+  --color-surface-3: #f1eadb;
+  --color-line-sub: #f0e8d8;
+  --color-line: #e2d7c2;
+  --color-line-2: #cdbda2;
+  --color-ink: #2b2118;
+  --color-ink-2: #43382b;
+  --color-muted: #6e6252;
+  --color-faint: #9b8d78;
+  --color-on-brand: #fffdf8;
+  --color-invert: #2b2118;
+  --color-accent: #b3382c;
+
+  /* 标题用宋体衬线，正文保持无衬线 */
+  --font-serif:
+    'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', 'Noto Serif CJK SC',
+    serif;
+
+  /* 圆角整体收一点，更接近公文的方正感（rounded-full 不受影响） */
+  --radius-sm: 0.15rem;
+  --radius-md: 0.3rem;
+  --radius-lg: 0.42rem;
+  --radius-xl: 0.55rem;
+  --radius-2xl: 0.72rem;
+  --radius-3xl: 0.95rem;
 }
 
 /* ============================================================
-   C · 午夜 AI（深色模式）
-   深空底 + 青蓝光，适合演示视频和长时间盯着屏幕
+   A · 墨夜靛蓝（深色模式）
+   暖墨底 + 靛蓝光 + 朱砂暖光，适合演示视频和夜间阅读
    ============================================================ */
 html.dark {
   color-scheme: dark;
 
-  --color-brand-50: #0a2430;
-  --color-brand-100: #0d3242;
-  --color-brand-200: #114a5f;
-  --color-brand-300: #0e6a86;
-  --color-brand-400: #0891b2;
-  --color-brand-500: #06b6d4;
-  --color-brand-600: #38bdf8;
-  --color-brand-700: #7dd3fc;
-  --color-brand-800: #bae6fd;
-  --color-brand-900: #e0f2fe;
-  --color-brand-950: #f0f9ff;
+  --color-brand-50: #152233;
+  --color-brand-100: #1b2e46;
+  --color-brand-200: #223f61;
+  --color-brand-300: #2c5580;
+  --color-brand-400: #477cab;
+  --color-brand-500: #6e9fd3;
+  --color-brand-600: #93bbe6;
+  --color-brand-700: #b6d3f1;
+  --color-brand-800: #d6e5f7;
+  --color-brand-900: #eaf2fb;
+  --color-brand-950: #f5f9fe;
 
-  --color-page: #080c16;
-  --color-surface: #111827;
-  --color-surface-2: #0f172a;
-  --color-surface-3: #1b2537;
-  --color-line-sub: #16202f;
-  --color-line: #1f2a3d;
-  --color-line-2: #2a3850;
-  --color-ink: #e7eefb;
-  --color-ink-2: #c4d0e4;
-  --color-muted: #94a3b8;
-  --color-faint: #6d7d97;
-  --color-on-brand: #04121c;
-  --color-invert: #e2e8f0;
-  --color-accent: #fb923c;
+  --color-page: #12100d;
+  --color-surface: #1c1913;
+  --color-surface-2: #17140f;
+  --color-surface-3: #27221a;
+  --color-line-sub: #241f17;
+  --color-line: #332c21;
+  --color-line-2: #463c2d;
+  --color-ink: #f0e8d9;
+  --color-ink-2: #d5c8b3;
+  --color-muted: #a89983;
+  --color-faint: #80725f;
+  --color-on-brand: #0f1726;
+  --color-invert: #ece3d3;
+  --color-accent: #df8468;
 
   /* 状态色只换深浅：低档变深底，高档变亮字 */
   --color-emerald-50: #052e22;
@@ -117,6 +130,21 @@ html.dark {
   --color-sky-900: #e0f2fe;
 }
 
+/* 印章专用的朱砂底色（不随状态色变化） */
+:root {
+  --seal-bg: #b3382c;
+  --seal-bg-deep: #8a2c22;
+  --seal-fg: #fff8e8;
+  --font-display:
+    'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', 'Noto Serif CJK SC',
+    serif;
+}
+html.dark {
+  --seal-bg: #9a3227;
+  --seal-bg-deep: #6e211a;
+  --seal-fg: #fbe9d6;
+}
+
 html,
 body,
 #app {
@@ -133,25 +161,55 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* E 的标题更紧凑一点，C 下同样适用 */
+/* 标题用宋体衬线，公文与政策公告的气质；正文保持无衬线保证可读性 */
 h1,
-h2,
+h2 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
 h3 {
   letter-spacing: -0.015em;
 }
 
-/* 应用外壳：浅色是米白纸面，深色叠一层青蓝光晕 */
+/* 应用外壳：浅色是带纸纤维纹理的宣纸底，深色叠一层靛蓝与朱砂光晕 */
 .app-shell {
   background-color: var(--color-page);
   color: var(--color-ink);
 }
 
+:root:not(.dark) .app-shell {
+  background-image:
+    radial-gradient(70rem 42rem at 88% -12%, rgba(179, 56, 44, 0.055), transparent 62%),
+    radial-gradient(60rem 38rem at 4% -6%, rgba(44, 83, 131, 0.075), transparent 60%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(120, 96, 62, 0.018) 0,
+      rgba(120, 96, 62, 0.018) 1px,
+      transparent 1px,
+      transparent 6px
+    );
+  background-repeat: no-repeat, no-repeat, repeat;
+  background-attachment: fixed;
+}
+
 html.dark .app-shell {
   background-image:
-    radial-gradient(58rem 38rem at 12% -12%, rgba(56, 189, 248, 0.11), transparent 62%),
-    radial-gradient(52rem 34rem at 92% -4%, rgba(129, 140, 248, 0.1), transparent 58%);
+    radial-gradient(58rem 38rem at 12% -12%, rgba(110, 159, 211, 0.12), transparent 62%),
+    radial-gradient(52rem 34rem at 92% -4%, rgba(179, 56, 44, 0.09), transparent 58%);
   background-repeat: no-repeat;
   background-attachment: fixed;
+}
+
+/* 顶栏 Logo：朱砂印章块 */
+.brand-seal {
+  background: linear-gradient(150deg, var(--seal-bg), var(--seal-bg-deep));
+  color: var(--seal-fg);
+  border-radius: 0.35rem;
+  font-family: var(--font-display);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 248, 232, 0.4),
+    0 2px 8px rgba(90, 38, 24, 0.25);
 }
 
 /* 深色下没有显式背景的输入控件补一层深底（零特异性，写了 bg-* 的地方不受影响） */
@@ -190,9 +248,9 @@ html.theme-anim * {
 }
 @keyframes stamp-in {
   0% { opacity: 0; transform: scale(1.8) rotate(-14deg); }
-  55% { opacity: 1; transform: scale(0.94) rotate(-5deg); }
-  75% { transform: scale(1.03) rotate(-7deg); }
-  100% { opacity: 1; transform: scale(1) rotate(-6deg); }
+  55% { opacity: 1; transform: scale(0.94) rotate(-3deg); }
+  75% { transform: scale(1.03) rotate(-5deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-4deg); }
 }
 
 /* 路由切换 */
@@ -203,18 +261,19 @@ html.theme-anim * {
 .anim-fade-up { animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .anim-pop { animation: pop-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 
-/* 判定结论的「印章」：描边 + 双线 + 固定倾斜角 */
+/* 判定结论的「印章」：方印样式，描边 + 内框 + 固定倾斜角 */
 .verdict-seal {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.4rem 0.85rem;
+  padding: 0.35rem 0.8rem;
   border: 2px solid currentColor;
-  border-radius: 0.6rem;
+  border-radius: 0.18rem;
+  font-family: var(--font-display);
   font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
-  transform: rotate(-6deg);
+  letter-spacing: 0.16em;
+  transform: rotate(-4deg);
   box-shadow: inset 0 0 0 1px currentColor;
   animation: stamp-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }

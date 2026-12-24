@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 
+import AppIcon from '@/components/AppIcon.vue';
 import { getPolicy, listPolicies } from '@/lib/api';
 import type { Policy, PolicySummary } from '@/lib/api';
 import { buildPolicyDetail, pickRelated } from '@domain/detail';
@@ -89,17 +90,23 @@ watch(policyId, (id) => void load(id), { immediate: true });
     </RouterLink>
 
     <!-- 加载骨架 -->
-    <div v-if="loading" class="mt-4 animate-pulse space-y-4">
+    <div v-if="loading" class="mt-4 animate-pulse space-y-4" role="status" aria-live="polite">
+      <span class="sr-only">正在加载政策详情…</span>
       <div class="h-40 rounded-2xl bg-surface-3" />
       <div class="h-64 rounded-2xl bg-surface-3" />
     </div>
 
     <div
       v-else-if="error"
-      class="mt-4 rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700"
+      class="mt-4 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700"
     >
-      这份政策没能加载出来：{{ error }}
-      <RouterLink to="/policies" class="ml-2 underline">回到政策库</RouterLink>
+      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+        <AppIcon name="alert" :size="18" />
+      </span>
+      <p>
+        这份政策没能加载出来：{{ error }}
+        <RouterLink to="/policies" class="ml-2 underline">回到政策库</RouterLink>
+      </p>
     </div>
 
     <template v-else-if="policy && detail">
@@ -332,8 +339,11 @@ watch(policyId, (id) => void load(id), { immediate: true });
 
             <div
               v-if="detail.materials.length === 0"
-              class="mt-3 rounded-2xl border border-dashed border-line-2 bg-surface px-5 py-8 text-center text-sm text-muted"
+              class="mt-3 flex flex-col items-center rounded-2xl border border-dashed border-line-2 bg-surface px-5 py-8 text-center text-sm text-muted"
             >
+              <span class="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-faint">
+                <AppIcon name="clipboard" :size="18" />
+              </span>
               这份政策原文没有单独列材料清单，按学校或主管部门要求提交即可。
             </div>
 
@@ -373,8 +383,11 @@ watch(policyId, (id) => void load(id), { immediate: true });
 
             <div
               v-if="detail.deadlines.length === 0"
-              class="mt-3 rounded-2xl border border-dashed border-line-2 bg-surface px-5 py-8 text-center text-sm text-muted"
+              class="mt-3 flex flex-col items-center rounded-2xl border border-dashed border-line-2 bg-surface px-5 py-8 text-center text-sm text-muted"
             >
+              <span class="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-faint">
+                <AppIcon name="clock" :size="18" />
+              </span>
               原文没有写固定日期，留意学校或主管部门的当年通知。
             </div>
 

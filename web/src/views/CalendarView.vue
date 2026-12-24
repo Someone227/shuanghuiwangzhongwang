@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 
+import AppIcon from '@/components/AppIcon.vue';
 import type { CalendarData, CalendarEvent, CalendarResponsibility } from '@/lib/api';
 import { RESPONSIBILITY_LABEL, getCalendar } from '@/lib/api';
 
@@ -215,16 +216,25 @@ onMounted(load);
       </p>
     </header>
 
-    <div v-if="loading" class="mt-10 space-y-4">
+    <div v-if="loading" class="mt-10 space-y-4" role="status" aria-live="polite">
+      <span class="sr-only">正在加载申报日历…</span>
       <div class="h-24 animate-pulse rounded-2xl border border-line bg-surface" />
       <div class="h-16 animate-pulse rounded-2xl border border-line bg-surface" />
       <div class="h-64 animate-pulse rounded-2xl border border-line bg-surface" />
     </div>
 
-    <div v-else-if="error" class="mt-10 rounded-2xl border border-rose-200 bg-rose-50 p-6">
-      <h2 class="text-base font-semibold text-rose-800">申报日历加载失败</h2>
-      <p class="mt-1 text-sm text-rose-700">{{ error }}</p>
-      <button type="button" class="mt-3 rounded-lg bg-rose-600 px-4 py-2 text-sm text-on-brand" @click="load">重试</button>
+    <div v-else-if="error" class="mt-10 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-6">
+      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+        <AppIcon name="alert" :size="18" />
+      </span>
+      <div>
+        <h2 class="text-base font-semibold text-rose-800">申报日历加载失败</h2>
+        <p class="mt-1 text-sm text-rose-700">{{ error }}</p>
+        <button type="button" class="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-sm text-on-brand transition hover:bg-rose-700" @click="load">
+          <AppIcon name="refresh" :size="14" />
+          重试
+        </button>
+      </div>
     </div>
 
     <template v-else-if="data">
@@ -377,6 +387,9 @@ onMounted(load);
         </ul>
 
         <div v-else class="px-5 py-12 text-center">
+          <span class="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-faint">
+            <AppIcon name="calendar" :size="18" />
+          </span>
           <p class="text-sm text-muted">
             {{ activeCategory === '全部' ? `${activeMonth} 月没有集中申报窗口。` : `${activeMonth} 月没有「${activeCategory}」类别的节点。` }}
           </p>

@@ -7,6 +7,7 @@
  */
 import { computed } from 'vue';
 
+import AppIcon from '@/components/AppIcon.vue';
 import { TOOL_LABELS, type ToolCallRecord, type ToolResultRecord } from '@/lib/agent';
 
 const props = defineProps<{
@@ -17,6 +18,16 @@ const props = defineProps<{
 const label = computed(() => TOOL_LABELS[props.call.name] ?? props.call.name);
 const pending = computed(() => props.result === undefined);
 const failed = computed(() => props.result !== undefined && !props.result.ok);
+
+type ToolIcon = 'search' | 'book' | 'shield' | 'radar' | 'calendar' | 'sparkles';
+const TOOL_ICONS: Record<string, ToolIcon> = {
+  search_policies: 'search',
+  get_policy_detail: 'book',
+  match_policy: 'shield',
+  radar_match: 'radar',
+  get_calendar: 'calendar',
+};
+const toolIcon = computed<ToolIcon>(() => TOOL_ICONS[props.call.name] ?? 'sparkles');
 
 /** 参数摘要：只挑最关键的字段展示，避免整段 JSON 糊在卡片上 */
 const argText = computed(() => {
@@ -45,23 +56,49 @@ const summaryLines = computed(() => {
 
 <template>
   <div
-    class="rounded-xl border px-3 py-2 text-xs transition"
-    :class="failed ? 'border-rose-200 bg-rose-50/60 dark:border-rose-900/60 dark:bg-rose-950/20' : 'border-line bg-surface-2'"
+    class="rounded-xl border px-3 py-2.5 text-xs shadow-sm transition"
+    :class="failed ? 'border-rose-200 bg-rose-50/60 dark:border-rose-900/60 dark:bg-rose-950/20' : 'border-line bg-surface'"
   >
-    <div class="flex items-center gap-2">
+    <div class="flex items-start gap-2.5">
       <span
-        class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold"
-        :class="failed ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' : 'bg-brand-100 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300'"
+        class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg"
+        :class="failed ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' : 'bg-brand-50 text-brand-600 dark:bg-brand-900/40 dark:text-brand-300'"
       >
-        {{ failed ? '!' : pending ? '…' : '✓' }}
+        <AppIcon :name="toolIcon" :size="13" />
       </span>
-      <span class="font-medium text-ink-2">{{ label }}</span>
-      <span v-if="argText" class="truncate text-muted">{{ argText }}</span>
-      <span v-if="result" class="ml-auto shrink-0 text-[10px] text-muted">{{ result.durationMs }} ms</span>
+
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span class="font-medium text-ink-2">{{ label }}</span>
+          <span v-if="argText" class="min-w-0 truncate text-muted">{{ argText }}</span>
+          <span class="ml-auto inline-flex shrink-0 items-center gap-1.5">
+            <span
+              v-if="pending"
+              class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-1.5 py-0.5 text-[10px] font-medium text-brand-700 dark:bg-brand-900/40 dark:text-brand-300"
+            >
+              <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500" />执行中
+            </span>
+            <span
+              v-else-if="!failed"
+              class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+            >
+              <AppIcon name="check" :size="10" :stroke-width="2.4" />完成
+            </span>
+            <span
+              v-else
+              class="inline-flex items-center gap-1 rounded-full bg-rose-50 px-1.5 py-0.5 text-[10px] font-medium text-rose-700 dark:bg-rose-900/30 dark:text-rose-300"
+            >
+              <AppIcon name="alert" :size="10" />失败
+            </span>
+            <span v-if="result" class="tabular-nums text-[10px] text-muted">{{ result.durationMs }} ms</span>
+          </span>
+        </div>
+        <ul v-if="summaryLines.length" class="mt-1.5 space-y-0.5 text-muted">
+          <li v-for="(line, index) in summaryLines" :key="index" class="truncate">{{ line }}</li>
+        </ul>
+        <p v-else-if="pending" class="mt-1.5 text-muted">正在执行…</p>
+        <p v-else-if="failed && result?.error" class="mt-1.5 text-rose-600 dark:text-rose-300">{{ result.error }}</p>
+      </div>
     </div>
-    <ul v-if="summaryLines.length" class="mt-1.5 space-y-0.5 pl-7 text-muted">
-      <li v-for="(line, index) in summaryLines" :key="index" class="truncate">{{ line }}</li>
-    </ul>
-    <p v-else-if="pending" class="mt-1.5 pl-7 text-muted">正在执行…</p>
   </div>
 </template>

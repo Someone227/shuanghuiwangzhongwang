@@ -5,6 +5,7 @@ import { RouterLink, useRoute } from 'vue-router';
 import type { RadarData, RadarScanItem, RadarSlot, RadarStatus } from '@/lib/api';
 import { getRadarData } from '@/lib/api';
 import { scanBundles } from '@domain/radar';
+import AppIcon from '@/components/AppIcon.vue';
 
 /**
  * 政策雷达。
@@ -125,6 +126,42 @@ const tabCounts = computed<Record<string, number>>(() => {
   const counts: Record<string, number> = { all: items.value.length };
   for (const item of items.value) counts[item.status] = (counts[item.status] ?? 0) + 1;
   return counts;
+});
+
+const STATUS_ORDER: RadarStatus[] = ['eligible', 'near', 'incomplete', 'ineligible'];
+
+/** 分层分布条：各层占全部政策的比例，点色段可直接筛选 */
+const statusSegments = computed(() => {
+  const total = items.value.length || 1;
+  return STATUS_ORDER.map((status) => ({
+    key: status,
+    label: STATUS_META[status].label,
+    dot: STATUS_META[status].dot,
+    value: tabCounts.value[status] ?? 0,
+    width: ((tabCounts.value[status] ?? 0) / total) * 100,
+  })).filter((seg) => seg.value > 0);
+});
+
+const statusBarLabel = computed(() =>
+  STATUS_ORDER.map((status) => `${STATUS_META[status].label} ${tabCounts.value[status] ?? 0} 份`).join('，'),
+);
+
+/** 按政策类别分组的条形：每行一条 100% 堆叠条，看不同类别分别卡在哪一层 */
+const categoryBars = computed(() => {
+  const map = new Map<string, Record<RadarStatus, number>>();
+  for (const item of items.value) {
+    const category = item.category || '未分类';
+    const counts = map.get(category) ?? { eligible: 0, near: 0, incomplete: 0, ineligible: 0 };
+    counts[item.status] += 1;
+    map.set(category, counts);
+  }
+  return [...map.entries()]
+    .map(([category, counts]) => ({
+      category,
+      counts,
+      total: counts.eligible + counts.near + counts.incomplete + counts.ineligible,
+    }))
+    .sort((a, b) => b.total - a.total || a.category.localeCompare(b.category, 'zh-Hans-CN'));
 });
 
 /** 「先填哪几项最划算」：取解锁政策数最多的前 4 个未填槽位 */
@@ -322,15 +359,24 @@ watch(answers, saveDraft, { deep: true });
       没填的信息不会算成「不符合」，只会标「待补充」。
     </p>
 
-    <div v-if="loading" class="mt-8 grid gap-4 lg:grid-cols-[380px_1fr]">
+    <div v-if="loading" class="mt-8 grid gap-4 lg:grid-cols-[380px_1fr]" role="status" aria-live="polite">
+      <span class="sr-only">正在加载政策雷达数据…</span>
       <div class="h-96 animate-pulse rounded-2xl border border-line bg-surface" />
       <div class="h-96 animate-pulse rounded-2xl border border-line bg-surface" />
     </div>
 
-    <div v-else-if="error" class="mt-8 rounded-2xl border border-rose-200 bg-rose-50 p-6">
-      <h2 class="text-base font-semibold text-rose-800">雷达数据加载失败</h2>
-      <p class="mt-1 text-sm text-rose-700">{{ error }}</p>
-      <button type="button" class="mt-3 rounded-lg bg-rose-600 px-4 py-2 text-sm text-on-brand" @click="load">重试</button>
+    <div v-else-if="error" class="mt-8 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-6">
+      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+        <AppIcon name="alert" :size="18" />
+      </span>
+      <div>
+        <h2 class="text-base font-semibold text-rose-800">雷达数据加载失败</h2>
+        <p class="mt-1 text-sm text-rose-700">{{ error }}</p>
+        <button type="button" class="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-sm text-on-brand transition hover:bg-rose-700" @click="load">
+          <AppIcon name="refresh" :size="14" />
+          重试
+        </button>
+      </div>
     </div>
 
     <div v-else class="mt-8 grid gap-6 lg:grid-cols-[380px_1fr] lg:items-start">
@@ -461,16 +507,20 @@ watch(answers, saveDraft, { deep: true });
       <!-- 右：分层结果 -->
       <section class="space-y-4">
         <div v-if="!hasAnyAnswer" class="rounded-2xl border border-dashed border-line-2 bg-surface p-10 text-center">
-          <h2 class="text-base font-semibold text-ink">还没有填任何信息</h2>
+          <span class="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
+            <AppIcon name="radar" :size="22" />
+          </span>
+          <h2 class="mt-3 text-base font-semibold text-ink">还没有填任何信息</h2>
           <p class="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted">
             左边随便填几项，这里就会实时分成四层：能申、差一点、还缺信息、不符合。
             只填「学历层次」也能看到哪些政策因为学段不符被排除。
           </p>
           <button
             type="button"
-            class="mt-4 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-on-brand transition hover:bg-brand-700"
+            class="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-on-brand transition hover:bg-brand-700"
             @click="fillDemo"
           >
+            <AppIcon name="sparkles" :size="14" />
             用示例画像看效果
           </button>
         </div>
@@ -489,10 +539,35 @@ watch(answers, saveDraft, { deep: true });
               </dd>
               <dt class="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
                 <span class="h-1.5 w-1.5 rounded-full" :class="STATUS_META[status].dot" />
-                {{ STATUS_META[status].label }}
+              {{ STATUS_META[status].label }}
               </dt>
             </div>
           </dl>
+
+          <!-- 分层分布：一条 100% 堆叠条，点色段直接筛选 -->
+          <div class="rounded-2xl border border-line bg-surface px-4 py-3">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-medium text-ink">全部分层占比</p>
+              <p class="text-[11px] text-faint">点色段筛选</p>
+            </div>
+            <div
+              class="mt-2.5 flex h-2.5 w-full overflow-hidden rounded-full bg-surface-3"
+              role="img"
+              :aria-label="statusBarLabel"
+            >
+              <button
+                v-for="seg in statusSegments"
+                :key="seg.key"
+                type="button"
+                class="h-full transition-opacity hover:opacity-80"
+                :class="[seg.dot, activeTab === seg.key ? 'opacity-100' : 'opacity-80']"
+                :style="{ width: `${seg.width}%` }"
+                :title="`${seg.label}：${seg.value} 份（点击筛选）`"
+                :aria-label="`筛选${seg.label} ${seg.value} 份`"
+                @click="activeTab = activeTab === seg.key ? 'all' : seg.key"
+              />
+            </div>
+          </div>
           <p class="text-xs leading-relaxed text-faint">
             这四层是「初筛」：只比对画像能覆盖的硬性条件，不代替学校或主管部门审核。
             点了「初筛适合」也别直接交材料 —— 进政策页把「政策特有」条款补齐、核对一遍再准备。
@@ -528,6 +603,33 @@ watch(answers, saveDraft, { deep: true });
             >
               {{ tab.label }}（{{ tabCounts[tab.key] ?? 0 }}）
             </button>
+          </div>
+
+          <!-- 按类别看分层：每类一条 100% 堆叠条，看不同类别分别卡在哪一层 -->
+          <div v-if="categoryBars.length" class="rounded-2xl border border-line bg-surface px-4 py-3">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-medium text-ink">按政策类别看分层</p>
+              <p class="text-[11px] text-faint">{{ categoryBars.length }} 类 · 右侧数字为该类政策数</p>
+            </div>
+            <ul class="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+              <li v-for="bar in categoryBars" :key="bar.category" class="flex items-center gap-2">
+                <span class="w-16 shrink-0 truncate text-[11px] text-muted" :title="bar.category">
+                  {{ bar.category }}
+                </span>
+                <div class="flex h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-3">
+                  <template v-for="status in STATUS_ORDER" :key="status">
+                    <span
+                      v-if="bar.counts[status] > 0"
+                      class="h-full"
+                      :class="STATUS_META[status].dot"
+                      :style="{ width: `${(bar.counts[status] / bar.total) * 100}%` }"
+                      :title="`${STATUS_META[status].label}：${bar.counts[status]} 份`"
+                    />
+                  </template>
+                </div>
+                <span class="w-4 shrink-0 text-right text-[11px] tabular-nums text-faint">{{ bar.total }}</span>
+              </li>
+            </ul>
           </div>
 
           <!-- 政策卡片 -->
@@ -568,9 +670,12 @@ watch(answers, saveDraft, { deep: true });
               </div>
             </article>
 
-            <p v-if="filteredItems.length === 0" class="rounded-2xl border border-dashed border-line-2 bg-surface p-8 text-center text-sm text-muted">
+            <div v-if="filteredItems.length === 0" class="rounded-2xl border border-dashed border-line-2 bg-surface p-8 text-center text-sm text-muted">
+              <span class="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-faint">
+                <AppIcon name="search" :size="18" />
+              </span>
               这一层暂时没有政策。
-            </p>
+            </div>
           </div>
 
           <p class="text-xs leading-relaxed text-faint">

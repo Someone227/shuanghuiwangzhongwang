@@ -12,6 +12,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 
+import AppIcon from '@/components/AppIcon.vue';
 import { isStaticMode } from '@/lib/api';
 import {
   STAGE_LABEL,
@@ -331,23 +332,29 @@ onMounted(load);
     </div>
 
     <!-- 加载中 -->
-    <div v-if="loading" class="mt-6 space-y-3">
+    <div v-if="loading" class="mt-6 space-y-3" role="status" aria-live="polite">
+      <span class="sr-only">正在加载申请单…</span>
       <div class="h-28 animate-pulse rounded-2xl bg-surface-3" />
       <div class="h-28 animate-pulse rounded-2xl bg-surface-3" />
     </div>
 
     <!-- 空状态 -->
     <div v-else-if="applications.length === 0" class="mt-6 rounded-2xl border border-dashed border-line-2 bg-surface p-10 text-center">
-      <p class="text-base font-medium text-ink-2">还没有在办的政策</p>
+      <span class="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
+        <AppIcon name="clipboard" :size="22" />
+      </span>
+      <p class="mt-3 text-base font-medium text-ink-2">还没有在办的政策</p>
       <p class="mx-auto mt-2 max-w-md text-sm text-muted">
         选一份政策、填一下自己的情况做判定。判定结果页会多出一个「加入我的申请」按钮，
         点它就能把材料清单和时间节点带到这一页。
       </p>
       <RouterLink
         to="/policies"
-        class="mt-5 inline-block rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-medium text-on-brand transition hover:bg-brand-700"
-        >去选一份政策</RouterLink
+        class="mt-5 inline-flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-medium text-on-brand shadow-sm transition hover:bg-brand-700"
       >
+        去选一份政策
+        <AppIcon name="arrow-right" :size="15" />
+      </RouterLink>
     </div>
 
     <!-- 列表 -->
@@ -562,6 +569,9 @@ onMounted(load);
     </ul>
 
     <div v-if="!loading && filter !== 'all' && filtered.length === 0 && applications.length > 0" class="mt-6 rounded-2xl border border-dashed border-line-2 bg-surface p-8 text-center">
+      <span class="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-faint">
+        <AppIcon name="search" :size="18" />
+      </span>
       <p class="text-sm text-muted">这个分类下暂时没有申请单</p>
     </div>
 
