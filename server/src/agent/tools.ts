@@ -327,7 +327,7 @@ function searchPolicies(query: string, limit: number): PolicySearchHit[] {
 /**
  * 语义检索：给关键词检索补上「口语化问法」这一路。
  *
- * 索引缺失、模型没下载、embedding 报错时一律返回空数组，
+ * 索引缺失、模型不可用、embedding 报错时一律返回空数组，
  * 由调用方降级成纯关键词检索 —— AI 不可用不能影响检索可用。
  */
 async function searchPoliciesSemantic(

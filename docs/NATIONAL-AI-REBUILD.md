@@ -34,8 +34,8 @@
 
 ## 环境说明
 
-- 模型缓存：`data/rag/models/`（`Xenova/bge-small-zh-v1.5` q8，约 24.5MB，已 gitignore）；RAG 索引 `data/rag/index.json`（约 2.1MB）随仓库提交；重建索引：`pnpm --filter server exec tsx scripts/build-rag-index.ts`
-- OCR 语言包：`data/vision/tessdata/chi_sim.traineddata`（约 2.5MB，已 gitignore）；首次语义检索/OCR 需联网下载一次，之后可离线复跑
+- 模型缓存：`data/rag/models/`（`Xenova/bge-small-zh-v1.5` q8，约 24.5MB）随仓库提交；RAG 索引 `data/rag/index.json`（约 2.1MB）同步入库；重建索引：`pnpm --filter server exec tsx scripts/build-rag-index.ts`
+- OCR 语言包：`data/vision/tessdata/chi_sim.traineddata`（约 2.5MB）随仓库提交；克隆后语义检索与 OCR 均可离线运行
 - RAG 语义检索失败时 `search_policies` 自动降级为纯关键词检索，判定引擎不受影响
 - `.env` 需要 `DEEPSEEK_API_KEY`（服务端从仓库根目录兜底加载，`config.ts` 已修）；不配 Key 仍可完整使用判定、政策库、雷达、日历与申请进度
 - 静态版（GitHub Pages）无后端：`/advisor` 为 2026-12-24 服务端真实运行回放，`/import` 附 OCR 真实识别示例
@@ -52,7 +52,7 @@
 | 事项 | 状态 |
 | --- | --- |
 | 技术文档回填最终提交与分支、PDF 重建校验 | ✅ 功能基线 `0594fbc`（main 分支），PDF 30 页 |
-| 进度文档与 README 一致性 | ✅ 111 测试 / 29 端点 / 13 测试文件；RAG/OCR 首次下载说明已补 |
+| 进度文档与 README 一致性 | ✅ 111 测试 / 29 端点 / 13 测试文件；模型/语言包随仓库提交，离线可跑 |
 | GitHub Pages 静态版 v2 发布与线上验证 | ✅ `gh-pages` 部署 `6dd0711`，三页面 DOM 验证通过 |
 | D12 演示视频（5–8 分钟 1080p 普通话） | ⏭️ 用户决定跳过，未录制（脚本保留在 `docs/video-script.md`；README 材料表保留待补状态） |
 | D14 官网个人中心提交 | ⏳ 待用户本人操作，官方截止 2026-12-27 15:00 |

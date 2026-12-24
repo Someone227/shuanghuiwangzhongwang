@@ -6,7 +6,7 @@
  * 或：
  *   pnpm --filter server exec tsx scripts/build-rag-index.ts
  *
- * 首次运行会下载 bge-small-zh-v1.5（约 40MB 量化模型）到 data/rag/models。
+ * 模型已随仓库提交在 data/rag/models（约 24.5MB；q8 量化），重建索引直接使用本地模型。
  */
 
 import fs from 'node:fs';

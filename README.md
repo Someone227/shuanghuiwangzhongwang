@@ -206,7 +206,7 @@ pnpm dev          # 前端 http://localhost:5173 · 后端 http://localhost:8787
 
 **不配置 API Key 也能完整使用**：政策库已随仓库提交，判定全部在本地完成；只有 AI 顾问与重新抽取政策需要 Key（`cp .env.example .env` 后填入 `DEEPSEEK_API_KEY`，重启后端即可）。
 
-**首次使用语义检索或 OCR 时需联网一次**：本地嵌入模型 `Xenova/bge-small-zh-v1.5`（q8 量化，约 24.5 MB）会自动下载到 `data/rag/models/`，OCR 中文语言包 `chi_sim`（约 2.5 MB）会下载到 `data/vision/tessdata/`；两者已在 `.gitignore` 中，下载完成后可离线复跑。语义检索不可用（例如模型未下载且无网络）时，`search_policies` 自动降级为纯关键词检索，判定引擎与政策库不受影响。重建 RAG 索引：`pnpm --filter server exec tsx scripts/build-rag-index.ts`。
+**模型与语言包随仓库提交，克隆后离线可跑**：本地嵌入模型 `Xenova/bge-small-zh-v1.5`（q8 量化，约 24.5 MB）已入库 `data/rag/models/`，OCR 中文语言包 `chi_sim`（约 2.5 MB）已入库 `data/vision/tessdata/`，无需首次联网下载；RAG 索引 `data/rag/index.json` 同样随仓库提交。若模型文件缺失或不可用，`search_policies` 自动降级为纯关键词检索，判定引擎与政策库不受影响。重建 RAG 索引：`pnpm --filter server exec tsx scripts/build-rag-index.ts`。
 
 **演示账号**（登录页左侧有「一键填入」按钮）：
 
@@ -222,7 +222,7 @@ pnpm dev          # 前端 http://localhost:5173 · 后端 http://localhost:8787
 **方式三：跑测试（验证引擎真的在算）**
 
 ```bash
-pnpm test         # 111 个测试：判定引擎、并列通道、政策库数据契约、原文回溯、雷达、日历、账号、申请进度、Agent、RAG
+pnpm test         # 111 个测试：判定引擎、并列通道、政策库数据契约、原文回溯、雷达、日历、账号、申请进度、Agent、RAG（模型随仓库提交，无需联网）
 pnpm typecheck    # 前后端类型检查
 pnpm build        # 前端生产构建
 ```
@@ -412,6 +412,17 @@ node tools/mcp-demo.mjs         # 真实 MCP stdio 客户端：initialize → to
 | `DEMO_ACCOUNT_PASSWORD` | 演示账号 `demo` 的密码，默认 `NengShenMa2026` |
 | `AUTH_SECRET` | 登录令牌签名密钥；不填则首次启动自动生成 `data/.auth-secret` |
 | `USERS_FILE` / `USERDATA_FILE` | 账号与个人数据文件路径 |
+
+---
+
+## 第三方资源与许可
+
+本项目代码以根目录 [LICENSE](./LICENSE)（MIT）为准。随仓库提交的第三方推理资源不适用 MIT，遵循各自上游许可：
+
+| 资源 | 位置 | 上游与许可 |
+| --- | --- | --- |
+| `Xenova/bge-small-zh-v1.5`（q8 ONNX 量化） | `data/rag/models/` | [Xenova/bge-small-zh-v1.5](https://huggingface.co/Xenova/bge-small-zh-v1.5)（由 [BAAI/bge-small-zh-v1.5](https://huggingface.co/BAAI/bge-small-zh-v1.5) 转换，MIT） |
+| Tesseract 中文语言包 `chi_sim` | `data/vision/tessdata/` | [tesseract-ocr/tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast)（Apache-2.0） |
 
 ---
 

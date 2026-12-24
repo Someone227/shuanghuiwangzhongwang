@@ -72,9 +72,9 @@
     <thead><tr><th style="width:22%">环节</th><th style="width:40%">实现</th><th>为什么这么选</th></tr></thead>
     <tbody>
       <tr><td>语料切块</td><td>原文段落 + 条件组 + 材料清单，32 份政策 → <b>418 块</b></td><td>条件组单独成块，「大二能申吗」直接命中判定口径，而不是整篇原文</td></tr>
-      <tr><td>向量编码</td><td>本地 transformers.js + <code>bge-small-zh-v1.5</code>（q8 量化）</td><td>零调用费用、离线可用；模型缓存约 24.5MB（首次联网下载），索引随仓库提交</td></tr>
+      <tr><td>向量编码</td><td>本地 transformers.js + <code>bge-small-zh-v1.5</code>（q8 量化）</td><td>零调用费用、离线可用；模型缓存约 24.5MB 与索引随仓库提交，无需联网下载</td></tr>
       <tr><td>相似度</td><td>余弦（归一化点积），<b>阈值 0.5</b></td><td>32 条口语查询 Recall@1 96.9%、Recall@3 100%、MRR 0.979；8 条无关查询中 1 条越过 0.5，阈值能过滤大部分噪声</td></tr>
-      <tr><td>合并策略</td><td>语义 + 关键词两路取高分，命中标注来源（关键词 / 语义 / 两者）与两路分数</td><td>任何一路失败（模型没下载）都自动降级为另一路</td></tr>
+      <tr><td>合并策略</td><td>语义 + 关键词两路取高分，命中标注来源（关键词 / 语义 / 两者）与两路分数</td><td>任何一路失败（模型不可用）都自动降级为另一路</td></tr>
     </tbody>
   </table>
   <p class="tbl-cap"><b>表 4-4</b>　检索链路。索引构建脚本 <code>server/scripts/build-rag-index.ts</code>：418 块 / 512 维 / 2MB / 95 秒。</p>
@@ -96,7 +96,7 @@
   <table class="compact">
     <thead><tr><th style="width:14%">模态</th><th style="width:30%">实现</th><th>入口 / 效果</th></tr></thead>
     <tbody>
-      <tr><td>图像</td><td>本地 OCR（tesseract.js + chi_sim，语言包 20MB 缓存）</td><td><code>/import</code> 上传政策截图 → 识别文本 → 一键带去 AI 顾问提问；实测 115 字 / 置信度 90 / 约 7 秒（缓存后 &lt;1 秒）</td></tr>
+      <tr><td>图像</td><td>本地 OCR（tesseract.js + chi_sim，语言包约 2.5MB，随仓库提交）</td><td><code>/import</code> 上传政策截图 → 识别文本 → 一键带去 AI 顾问提问；实测 115 字 / 置信度 90 / 约 7 秒（缓存后 &lt;1 秒）</td></tr>
       <tr><td>语音</td><td>浏览器原生 Web Speech API（zh-CN）</td><td>AI 顾问输入框旁麦克风，说话代替打字；不引入任何依赖</td></tr>
     </tbody>
   </table>
