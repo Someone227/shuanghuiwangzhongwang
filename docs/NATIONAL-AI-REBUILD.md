@@ -46,7 +46,7 @@
 
 - 技术文档：`docs/能申吗-技术文档-v2.0.pdf`（A4 / 30 页，≤30 页要求）；源文件 `docs/tech-report/`
 - AI 协同记录：`docs/ai-log/`（建库期 32 份抽取留痕 + M8 改造记录 + M9 收口记录）
-- 视频脚本：`docs/video-script.md`（7:00 版，供后续录制）
+- 视频脚本：`docs/video-script.md`（约 6:00 精简版，满足 5–8 分钟要求，供后续录制）
 - 在线演示：<https://someone227.github.io/shuanghuiwangzhongwang/>
 
 ## 收尾状态
