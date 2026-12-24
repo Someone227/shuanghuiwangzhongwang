@@ -34,7 +34,7 @@
           <td>与前端共用 TypeScript 类型；无需构建步骤即可本地起服务，评委拿到仓库 <code>pnpm dev</code> 就能跑</td></tr>
       <tr><td>数据</td><td>JSON 条件树（随仓库提交），无数据库</td><td><code>data/policies/*.json</code></td>
           <td>32 份政策是只读数据集，JSON 可直接 diff、直接 review；静态部署时原样导出成静态文件</td></tr>
-      <tr><td>判定引擎</td><td>手写纯函数（无依赖）</td><td><code>server/src/domain/matcher.ts</code>（375 行）</td>
+  <tr><td>判定引擎</td><td>手写纯函数（无依赖）</td><td><code>server/src/domain/matcher.ts</code>（374 行）</td>
            <td>纯函数才能同时跑在 Node 与浏览器，也才能被测试逐条钉住行为</td></tr>
       <tr><td>大模型</td><td>DeepSeek <code>deepseek-chat</code>（JSON Output，temperature 0）</td><td><code>server/scripts/</code></td>
            <td>建库期抽取 + 运行期 Agent 编排；JSON Output + 严格校验 + 工具协议，把「不可控的生成」压成「可校验的结构」</td></tr>
@@ -52,15 +52,15 @@
   <table class="compact center">
     <thead><tr><th style="width:26%">目录</th><th class="num" style="width:10%">文件数</th><th class="num" style="width:10%">行数</th><th>职责</th></tr></thead>
     <tbody>
-      <tr><td><code>server/src</code></td><td class="num">32</td><td class="num">4861</td><td>领域层（判定引擎、雷达、日历、检索、截止日推断）、存储层（含申请单）、鉴权、路由</td></tr>
-      <tr><td><code>web/src</code></td><td class="num">24</td><td class="num">5182</td><td>9 个页面视图、3 个通用组件、API 封装、申请单本地兜底、登录态、主题</td></tr>
-      <tr><td><code>server/scripts</code></td><td class="num">6</td><td class="num">868</td><td>抽取、清洗、偏移修复、复核落地、静态数据导出</td></tr>
+      <tr><td><code>server/src</code></td><td class="num">47</td><td class="num">7259</td><td>领域层（判定引擎、雷达、日历、检索、截止日推断）、运行期 AI（Agent 循环、RAG 检索、MCP 服务、OCR）、存储层（含申请单）、鉴权、路由</td></tr>
+      <tr><td><code>web/src</code></td><td class="num">30</td><td class="num">7400</td><td>11 个页面视图、6 个通用组件、API 封装、申请单本地兜底、登录态、主题</td></tr>
+      <tr><td><code>server/scripts</code></td><td class="num">8</td><td class="num">1156</td><td>抽取、清洗、偏移修复、复核落地、静态数据导出；RAG 索引构建与评测</td></tr>
       <tr><td><code>tools</code></td><td class="num">2</td><td class="num">389</td><td>GitHub 同步工具、gh-pages 发布脚本</td></tr>
       <tr><td><code>data/policies</code></td><td class="num">64</td><td class="num">—</td><td>32 份条件树 + 32 份原文（<code>raw/</code>），共 10.2 万字原文</td></tr>
       <tr><td><code>docs/ai-log/policies</code></td><td class="num">32</td><td class="num">—</td><td>每份政策一次抽取的完整请求 / 响应 / token 用量</td></tr>
     </tbody>
   </table>
-  <p class="tbl-cap"><b>表 2-2</b>　代码规模（<code>2026-11-16</code> 统计）。</p>
+  <p class="tbl-cap"><b>表 2-2</b>　代码规模（<code>2026-12-24</code> 统计）。</p>
 
   <h2 class="sec"><span class="n">2.4</span>两种部署形态：同一套引擎，两个宿主</h2>
   <p>纯函数引擎带来一个直接好处：<b>它不需要服务端也能跑</b>。前端在 <code>vite.config.ts</code> 里把 <code>@domain</code>
@@ -73,7 +73,7 @@
       <tr><td>判定执行</td><td>服务端 <code>POST /api/policies/:id/evaluate</code></td><td>浏览器内直接调用 <code>evaluate()</code></td></tr>
       <tr><td>政策雷达 / 日历</td><td><code>GET /api/radar</code>、<code>GET /api/calendar</code>（服务端现算）</td><td>预先导出的 <code>radar.json</code>、<code>calendar.json</code></td></tr>
       <tr><td>账号与判定记录</td><td>✅ 注册登录、跨设备记录、填报进度、申请单</td><td>❌ 无账号体系；申请单改存浏览器 localStorage，其余功能完全一致</td></tr>
-      <tr><td>密钥</td><td>仅建库脚本需要</td><td>完全不需要</td></tr>
+      <tr><td>密钥</td><td>建库脚本与运行期 AI 顾问读取（未配置时 AI 功能不可用）</td><td>完全不需要</td></tr>
     </tbody>
   </table>
   <div class="box ok">
@@ -94,7 +94,7 @@
       <tr><td>申请单（材料 / 阶段 / 备注）</td><td><code>data/user-data.json</code> 的 <code>applications</code>；未登录存 localStorage</td><td>❌（gitignore）</td><td>只记流程状态，<b>不含判定时填写的个人信息</b></td></tr>
       <tr><td>表单填报内容</td><td>页面内存</td><td>❌</td><td>离开或刷新即清空，浏览器与服务端都不落盘</td></tr>
       <tr><td>画像草稿</td><td>浏览器 localStorage</td><td>❌</td><td>只存在用户本机，不上传</td></tr>
-      <tr><td>模型密钥</td><td><code>.env</code></td><td>❌（gitignore）</td><td>仅建库脚本读取，运行期代码不引用</td></tr>
+      <tr><td>模型密钥</td><td><code>.env</code></td><td>❌（gitignore）</td><td>建库脚本与运行期 AI 顾问读取；AI 日志不含请求头与 Key</td></tr>
     </tbody>
   </table>
   <p class="tbl-cap"><b>表 2-3</b>　数据边界。填报内容不落盘，实现见提交 <code>11f3a55</code>；申请单只存流程状态（提交 <code>ded0f87</code>）。</p>
@@ -118,10 +118,10 @@
       <tr><td><code>repair-sections.mjs</code></td><td class="num">92</td><td>修复段落切分与偏移（模型摘出的引文必须能在原文中定位）</td></tr>
       <tr><td><code>fix-offsets.mjs</code></td><td class="num">57</td><td>归一化定位：把 <code>start/end</code> 偏移重算成可稳定复现的位置</td></tr>
       <tr><td><code>apply-review.mjs</code></td><td class="num">149</td><td>把人工复核结论（改分类、调硬性、补 notes、删过时条款）批量落到 JSON，并写回 <code>review.changes</code></td></tr>
-      <tr><td><code>export-static-data.mjs</code></td><td class="num">94</td><td>导出 <code>index.json</code> / <code>radar.json</code> / <code>calendar.json</code> 供静态部署使用</td></tr>
+      <tr><td><code>export-static-data.mjs</code></td><td class="num">97</td><td>导出 <code>index.json</code> / <code>radar.json</code> / <code>calendar.json</code> 供静态部署使用</td></tr>
     </tbody>
   </table>
-  <p class="tbl-cap"><b>表 3-1</b>　建库脚本。6 个脚本共 868 行，不进入运行期依赖。</p>
+  <p class="tbl-cap"><b>表 3-1</b>　建库脚本。6 个脚本共 871 行，不进入运行期依赖；另有 RAG 索引构建与评测 2 个脚本共 285 行。</p>
 
   <h2 class="sec"><span class="n">3.2</span>判定时序：从点下按钮到看见结论</h2>
   <!--FIG:EVAL-->

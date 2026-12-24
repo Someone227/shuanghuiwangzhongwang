@@ -312,6 +312,13 @@ onBeforeUnmount(stop);
                 确定性判定
               </span>
               <span class="font-medium text-ink">{{ turn.verdict.policyTitle }}</span>
+              <RouterLink
+                :to="`/policies/${turn.verdict.policyId}`"
+                class="ml-auto inline-flex items-center gap-0.5 text-[11px] font-medium text-brand-700 hover:underline dark:text-brand-300"
+              >
+                查看政策详情与原文
+                <AppIcon name="arrow-right" :size="11" />
+              </RouterLink>
             </div>
             <p class="mt-1.5 text-ink-2">{{ turn.verdict.headline }}</p>
             <p class="mt-1 text-muted">

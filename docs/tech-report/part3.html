@@ -73,17 +73,24 @@
     <tbody>
       <tr><td>语料切块</td><td>原文段落 + 条件组 + 材料清单，32 份政策 → <b>418 块</b></td><td>条件组单独成块，「大二能申吗」直接命中判定口径，而不是整篇原文</td></tr>
       <tr><td>向量编码</td><td>本地 transformers.js + <code>bge-small-zh-v1.5</code>（q8 量化）</td><td>零调用费用、离线可用；模型缓存约 40MB，索引随仓库提交</td></tr>
-      <tr><td>相似度</td><td>余弦（归一化点积），<b>阈值 0.5</b></td><td>实测语料上相关查询 0.57~0.70、无关查询 0.36~0.42，0.5 是安全分界</td></tr>
-      <tr><td>合并策略</td><td>语义 + 关键词两路取高分</td><td>任何一路失败（模型没下载）都自动降级为另一路</td></tr>
+      <tr><td>相似度</td><td>余弦（归一化点积），<b>阈值 0.5</b></td><td>32 条口语查询 Recall@1 96.9%、Recall@3 100%、MRR 0.979；8 条无关查询中 1 条越过 0.5，阈值能过滤大部分噪声</td></tr>
+      <tr><td>合并策略</td><td>语义 + 关键词两路取高分，命中标注来源（关键词 / 语义 / 两者）与两路分数</td><td>任何一路失败（模型没下载）都自动降级为另一路</td></tr>
     </tbody>
   </table>
   <p class="tbl-cap"><b>表 4-4</b>　检索链路。索引构建脚本 <code>server/scripts/build-rag-index.ts</code>：418 块 / 512 维 / 2MB / 95 秒。</p>
+  <p>评测（2026-12-24，32 条口语查询 + 8 条无关查询，脚本 <code>server/scripts/eval-rag.ts</code>，完整结果见 <code>docs/rag-eval.md</code>）：
+     政策级召回 Recall@1 = <b>96.9%</b>（31/32）、Recall@3 = <b>100%</b>、MRR = <b>0.979</b>；8 条无关查询中 1 条越过 0.5 阈值（误命中率 12.5%）。
+     这说明阈值能过滤大部分噪声，但仍不能替代关键词通道。</p>
+  <p>每条命中的 <code>data.hits</code> 都带 <code>sources</code>（关键词 / 语义 / 两者）、<code>ref</code>（原文段落编号）、<code>score</code> 与 <code>snippet</code>。
+     AI 顾问的工具卡片直接展示来源徽章、相似度分数与原文片段，让「检索为何命中」对用户可见、可核对。</p>
 
   <h2 class="sec"><span class="n">4.5</span>MCP：把引擎暴露给任何客户端</h2>
   <p>判定引擎还封装成了 <b>Model Context Protocol 服务</b>（<code>server/src/mcp/server.ts</code>，stdio），
     任何支持 MCP 的编辑器（Claude Desktop / Cursor / Continue）都可以直接把 <code>match_policy</code> 等 5 个工具
     当作自己的工具调用，拿到的结论与网页版完全一致——因为它们走的是同一个 <code>matcher.evaluate</code>。</p>
   <p>价值在于<b>可移植性</b>：判定能力不绑定在某个网页里，而是行业标准协议下的独立能力，任何 AI 客户端都能复用。</p>
+  <p>本地演示：<code>node tools/mcp-demo.mjs</code> 通过 stdio 连接该服务，依次完成 <code>initialize</code>、<code>tools/list</code> 与
+     <code>tools/call</code>（调用 <code>match_policy</code> 返回判定结论），可验证 5 个工具在标准 MCP 客户端中可用。</p>
 
   <h2 class="sec"><span class="n">4.6</span>多模态：截图与语音</h2>
   <table class="compact">
@@ -182,7 +189,7 @@
   <ul>
     <li><b>个人信息最小化</b>：表单只问这份政策真正用得到的字段；不收集手机号、身份证号等无关信息。</li>
     <li><b>填报内容不保存</b>：判定页的表单只存在页面内存里，离开或刷新即清空；服务端只记录「判定过哪份政策、填了几项」。</li>
-    <li><b>密钥不入库</b>：<code>DEEPSEEK_API_KEY</code> 只放 <code>.env</code>（已 gitignore），运行期代码不引用；AI 日志不含请求头与 Key。</li>
+    <li><b>密钥不入库</b>：<code>DEEPSEEK_API_KEY</code> 只放 <code>.env</code>（已 gitignore），仅建库脚本与运行期 AI 顾问读取；AI 日志不含请求头与 Key。</li>
     <li><b>不构成承诺</b>：判定结果只是基于用户自填信息与政策原文的初筛，最终是否通过以学校与主管部门审核为准；页面与文档均显式声明。</li>
     <li><b>来源可溯</b>：每份政策保留发布单位、发文字号、原文链接、年份与原文存档，用户可自行核对。</li>
   </ul>
@@ -192,7 +199,7 @@
 <section class="chapter">
   <h1 class="ch"><span class="cn">06</span>判定引擎与横向能力<span class="en">Rule Engine</span></h1>
 
-  <p class="lead">判定引擎共 375 行纯函数，含 10 种操作符、4 种状态、2 种合并规则，支撑 32 份政策 339 条条件的逐条求值。
+<p class="lead">判定引擎共 374 行纯函数，含 10 种操作符、4 种状态、2 种合并规则，支撑 32 份政策 339 条条件的逐条求值。
     不联网、不读时钟、不使用随机数，相同输入必得相同输出。</p>
 
   <h2 class="sec"><span class="n">6.1</span>条件数据模型</h2>

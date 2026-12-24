@@ -10,12 +10,12 @@
 
 import { buildCalendar } from '../domain/calendar.js';
 import { buildPolicyDetail } from '../domain/detail.js';
-import { evaluate } from '../domain/matcher.js';
+import { evaluate, getField } from '../domain/matcher.js';
 import { RADAR_SLOTS, scanPolicies } from '../domain/radar.js';
 import { searchSemantic } from '../rag/store.js';
 import { matchScore } from '../domain/search.js';
 import { getPolicy, listAllPolicies } from '../policies/store.js';
-import type { Policy } from '../domain/types.js';
+import type { Policy, Profile, ProfileField } from '../domain/types.js';
 import type { LlmToolSchema } from './llm.js';
 import type { ToolCallRecord, ToolResultRecord, VerdictPayload } from './types.js';
 
@@ -25,7 +25,7 @@ export const TOOL_SCHEMAS: LlmToolSchema[] = [
     function: {
       name: 'search_policies',
       description:
-        '按关键词检索政策库（32 份国家级政策）。用于回答「有哪些政策可能和我有关」「什么政策讲助学金/推免」。返回政策 id、标题、类别与命中片段；拿到 id 后再调 get_policy_detail 或 match_policy。',
+        '检索政策库（32 份国家级政策）：关键词 + 本地语义双路召回并标注来源。用于回答「有哪些政策可能和我有关」「什么政策讲助学金/推免」。返回政策 id、标题、类别、命中片段与来源分数；拿到 id 后再调 get_policy_detail 或 match_policy。',
       parameters: {
         type: 'object',
         properties: {
@@ -41,7 +41,7 @@ export const TOOL_SCHEMAS: LlmToolSchema[] = [
     function: {
       name: 'get_policy_detail',
       description:
-        '读取一份政策的完整条件树：并列通道、条件组、每条条件的要求与原文引用、材料清单、申报时间节点。做判定前必须先调它确认条件。',
+        '读取一份政策的完整条件树：并列通道、条件组、每条条件的要求与原文引用、可填字段清单（key / 类型 / 选项）、材料清单、申报时间节点。做判定前必须先调它确认条件；调用 match_policy 时 profile 的键与选项必须来自这里的字段清单。',
       parameters: {
         type: 'object',
         properties: { policyId: { type: 'string', description: '政策 id，来自 search_policies 或用户指定' } },
@@ -54,14 +54,14 @@ export const TOOL_SCHEMAS: LlmToolSchema[] = [
     function: {
       name: 'match_policy',
       description:
-        '用确定性引擎对一份政策逐条判定（不消耗推理自由度，结论可复现）。必须传入用户已提供的个人情况（键为字段路径，如 education.grade）。返回逐条结论、缺失字段与下一步。这是唯一允许产出「能申 / 不能申」结论的途径。',
+        '用确定性引擎对一份政策逐条判定（不消耗推理自由度，结论可复现）。profile 的键只能用 get_policy_detail 返回的字段 key；select 传选项原文，boolean 传 true/false，数字传数字，不知道的字段不要填。返回逐条结论、缺失字段与下一步。这是唯一允许产出「能申 / 不能申」结论的途径。',
       parameters: {
         type: 'object',
         properties: {
           policyId: { type: 'string', description: '政策 id' },
           profile: {
             type: 'object',
-            description: '用户个人情况，键为字段路径（如 education.grade、economy.income）。不知道的字段不要编，留空即可。',
+            description: '用户个人情况。键只能是 get_policy_detail 字段清单里的 key，不能自造或照搬其他政策的 key；select 用选项原文，boolean 用 true/false，multiselect 用数组。用户没明确说过的字段不要编，留空即可。',
             additionalProperties: true,
           },
         },
@@ -124,6 +124,76 @@ function fail(id: string, name: string, message: string, startedAt: number): Too
 
 function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+/** 把模型传来的字段值收敛到政策字段定义允许的取值；无效值返回 undefined（交给调用方丢弃并提示） */
+function normalizeFieldValue(field: ProfileField, value: unknown): unknown {
+  switch (field.type) {
+    case 'select': {
+      const options = field.options ?? [];
+      if (typeof value === 'boolean') {
+        const label = value ? '是' : '否';
+        return options.includes(label) ? label : undefined;
+      }
+      if (typeof value !== 'string' && typeof value !== 'number') return undefined;
+      const text = String(value).trim();
+      return options.includes(text) ? text : undefined;
+    }
+    case 'multiselect': {
+      const options = field.options ?? [];
+      const values = (Array.isArray(value) ? value : [value])
+        .filter((item): item is string => typeof item === 'string')
+        .map((item) => item.trim())
+        .filter((item) => options.includes(item));
+      const unique = [...new Set(values)];
+      return unique.length > 0 ? unique : undefined;
+    }
+    case 'boolean': {
+      if (typeof value === 'boolean') return value;
+      if (typeof value === 'string') {
+        const text = value.trim().toLowerCase();
+        if (['true', '是', 'yes', '1'].includes(text)) return true;
+        if (['false', '否', 'no', '0'].includes(text)) return false;
+      }
+      return undefined;
+    }
+    case 'number': {
+      if (typeof value === 'number' && Number.isFinite(value)) return value;
+      if (typeof value === 'string' && value.trim() !== '') {
+        const num = Number(value.replace(/,/g, '').trim());
+        return Number.isFinite(num) ? num : undefined;
+      }
+      return undefined;
+    }
+    case 'text': {
+      if (typeof value === 'string') return value.trim() || undefined;
+      if (typeof value === 'number') return String(value);
+      return undefined;
+    }
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * 按政策字段定义清洗 Agent 传来的 profile：
+ * 未知键一律丢弃，select 只接受选项原值 —— 防止模型把「家里经济困难」写成 boolean true，
+ * 被引擎当成「已认定为家庭经济困难」以外的值而误判为不符合。
+ */
+function sanitizeProfile(policy: Policy, raw: Record<string, unknown>): { profile: Profile; ignored: string[] } {
+  const profile: Profile = {};
+  const ignored: string[] = [];
+  for (const field of policy.fields) {
+    const value = getField(raw, field.key);
+    if (value === undefined || value === null || value === '') continue;
+    const normalized = normalizeFieldValue(field, value);
+    if (normalized === undefined) {
+      ignored.push(field.key);
+      continue;
+    }
+    profile[field.key] = normalized;
+  }
+  return { profile, ignored };
 }
 
 /**
@@ -208,24 +278,50 @@ function scorePolicy(policy: Policy, query: string): number {
   );
 }
 
-function snippetOf(policy: Policy, query: string): string {
+function snippetOf(policy: Policy, query: string): { text: string; ref: string } {
   for (const section of policy.sections) {
     const score = matchScore(query, `${section.heading} ${section.text}`);
     if (score > 0) {
       const text = section.text.replace(/\s+/g, ' ').trim();
-      return text.length > 90 ? `${text.slice(0, 90)}…` : text;
+      return { text: text.length > 90 ? `${text.slice(0, 90)}…` : text, ref: section.heading };
     }
   }
-  return '';
+  return { text: '', ref: '' };
 }
 
-function searchPolicies(query: string, limit: number): Array<{ policy: Policy; score: number; snippet: string }> {
+type SearchSource = 'keyword' | 'semantic';
+
+interface PolicySearchHit {
+  policy: Policy;
+  /** 综合分（0~100），关键词与语义两路取高者 */
+  score: number;
+  snippet: string;
+  /** 命中片段出处：章节标题 / 条件组名 / 「材料清单」 */
+  ref: string;
+  kind: 'section' | 'group' | 'material';
+  /** 命中的检索通道：关键词、语义，或两者都命中 */
+  sources: SearchSource[];
+  keywordScore?: number;
+  semanticScore?: number;
+}
+
+function searchPolicies(query: string, limit: number): PolicySearchHit[] {
   return listAllPolicies()
     .map((policy) => ({ policy, score: scorePolicy(policy, query), snippet: '' }))
     .filter((item) => item.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
-    .map((item) => ({ ...item, snippet: snippetOf(item.policy, query) }));
+    .map((item) => {
+      const located = snippetOf(item.policy, query);
+      return {
+        ...item,
+        snippet: located.text,
+        ref: located.ref,
+        kind: 'section' as const,
+        sources: ['keyword'] as SearchSource[],
+        keywordScore: item.score,
+      };
+    });
 }
 
 /**
@@ -237,14 +333,14 @@ function searchPolicies(query: string, limit: number): Array<{ policy: Policy; s
 async function searchPoliciesSemantic(
   query: string,
   limit: number,
-): Promise<Array<{ policy: Policy; score: number; snippet: string }>> {
+): Promise<PolicySearchHit[]> {
   let hits: Awaited<ReturnType<typeof searchSemantic>>;
   try {
     hits = await searchSemantic(query, limit * 2);
   } catch {
     return [];
   }
-  const best = new Map<string, { policy: Policy; score: number; snippet: string }>();
+  const best = new Map<string, PolicySearchHit>();
   for (const hit of hits) {
     // 阈值过滤：实测 bge-small-zh 上，相关查询相似度 0.57~0.70、
     // 完全无关的查询也有 0.36~0.42 的基线，所以 0.5 是本语料的安全分界。
@@ -255,23 +351,45 @@ async function searchPoliciesSemantic(
     const score = Math.round(hit.score * 100);
     const prev = best.get(policy.id);
     if (!prev || score > prev.score) {
-      best.set(policy.id, { policy, score, snippet: hit.chunk.text.slice(0, 90) });
+      // 块文本形如「政策名｜出处：正文」，卡片上单独展示出处，片段只保留正文
+      const prefix = `${policy.title}｜`;
+      const body = (hit.chunk.text.startsWith(prefix) ? hit.chunk.text.slice(prefix.length) : hit.chunk.text).replace(/\s+/g, ' ').trim();
+      best.set(policy.id, {
+        policy,
+        score,
+        snippet: body.length > 90 ? `${body.slice(0, 90)}…` : body,
+        ref: hit.chunk.ref,
+        kind: hit.chunk.kind,
+        sources: ['semantic'],
+        semanticScore: score,
+      });
     }
   }
   return [...best.values()].slice(0, limit);
 }
 
-/** 合并两路检索结果：同一份政策取更高分，再按分数取前 limit 条 */
+/** 合并两路检索结果：同一份政策保留两路来源与各自分数，综合分取高者，再按综合分取前 limit 条 */
 function mergeHits(
-  keywordHits: Array<{ policy: Policy; score: number; snippet: string }>,
-  semanticHits: Array<{ policy: Policy; score: number; snippet: string }>,
+  keywordHits: PolicySearchHit[],
+  semanticHits: PolicySearchHit[],
   limit: number,
-): Array<{ policy: Policy; score: number; snippet: string }> {
-  const merged = new Map<string, { policy: Policy; score: number; snippet: string }>();
+): PolicySearchHit[] {
+  const merged = new Map<string, PolicySearchHit>();
   for (const item of [...semanticHits, ...keywordHits]) {
     const prev = merged.get(item.policy.id);
-    if (!prev || item.score > prev.score) merged.set(item.policy.id, item);
-    else if (!prev.snippet && item.snippet) prev.snippet = item.snippet;
+    if (!prev) {
+      merged.set(item.policy.id, { ...item, sources: [...item.sources] });
+      continue;
+    }
+    const better = item.score > prev.score ? item : prev;
+    merged.set(item.policy.id, {
+      ...better,
+      sources: [...new Set([...prev.sources, ...item.sources])],
+      keywordScore: prev.keywordScore ?? item.keywordScore,
+      semanticScore: prev.semanticScore ?? item.semanticScore,
+      snippet: better.snippet || prev.snippet || item.snippet,
+      ref: better.ref || prev.ref || item.ref,
+    });
   }
   return [...merged.values()].sort((a, b) => b.score - a.score).slice(0, limit);
 }
@@ -282,6 +400,21 @@ function summarizeDetail(policy: Policy): string {
   lines.push(`条件组 ${detail.groupViews.length} 个，材料 ${detail.materials.length} 项，时间节点 ${detail.deadlines.length} 条。`);
   if (detail.channelViews.length > 0) {
     lines.push(`并列通道：${detail.channelViews.map((c) => c.name).join(' / ')}（满足任一即可）。`);
+  }
+  if (policy.fields.length > 0) {
+    lines.push('可填字段（match_policy.profile 的 key 只能用这些，选项必须用原文）：');
+    for (const field of policy.fields) {
+      const kind = field.type === 'select'
+        ? `单选：${(field.options ?? []).join(' / ')}`
+        : field.type === 'multiselect'
+          ? `多选：${(field.options ?? []).join(' / ')}`
+          : field.type === 'boolean'
+            ? '布尔值 true/false'
+            : field.type === 'number'
+              ? '数字'
+              : '文本';
+      lines.push(`- ${field.key}（${field.label}）：${kind}`);
+    }
   }
   for (const group of detail.groupViews.slice(0, 6)) {
     const labels = group.conditions.slice(0, 6).map((c) => c.label).join('；');
@@ -314,7 +447,15 @@ export async function runTool(call: ToolCallRecord, ctx: ToolContext): Promise<T
             },
           };
         }
-        const lines = hits.map((h) => `- ${h.policy.title}（id: ${h.policy.id}，${h.policy.category}）`);
+        const sourceLabel = (h: PolicySearchHit): string =>
+          h.sources.includes('keyword') && h.sources.includes('semantic')
+            ? '关键词+语义'
+            : h.sources.includes('semantic')
+              ? '语义'
+              : '关键词';
+        const lines = hits.map(
+          (h) => `- ${h.policy.title}（id: ${h.policy.id}，${h.policy.category}，来源：${sourceLabel(h)}，分 ${h.score}）`,
+        );
         return {
           record: {
             id: call.id,
@@ -330,6 +471,11 @@ export async function runTool(call: ToolCallRecord, ctx: ToolContext): Promise<T
                 year: h.policy.year,
                 score: h.score,
                 snippet: h.snippet,
+                ref: h.ref,
+                kind: h.kind,
+                sources: h.sources,
+                keywordScore: h.keywordScore,
+                semanticScore: h.semanticScore,
               })),
             },
             durationMs: Date.now() - startedAt,
@@ -376,9 +522,18 @@ export async function runTool(call: ToolCallRecord, ctx: ToolContext): Promise<T
         const policyId = typeof args.policyId === 'string' ? args.policyId : '';
         const policy = policyId ? getPolicy(policyId) : null;
         if (!policy) return fail(call.id, call.name, `政策 ${policyId || '(空)'} 不存在`, startedAt);
-        const profile = { ...ctx.profile, ...asRecord(args.profile) };
-        if (Object.keys(profile).length === 0) {
+        const raw = { ...ctx.profile, ...asRecord(args.profile) };
+        if (Object.keys(raw).length === 0) {
           return fail(call.id, call.name, '还没有任何个人情况，先向用户追问关键字段再判定', startedAt);
+        }
+        const { profile, ignored } = sanitizeProfile(policy, raw);
+        if (Object.keys(profile).length === 0) {
+          return fail(
+            call.id,
+            call.name,
+            `没有识别到该政策可用的字段${ignored.length > 0 ? `（已忽略不符合字段定义的输入：${ignored.join('、')}）` : ''}。请先调 get_policy_detail，按字段清单的 key 与选项原值重新填写。`,
+            startedAt,
+          );
         }
         const result = evaluate(policy, profile);
         const missing = result.conditions.filter((c) => c.verdict === 'unknown').map((c) => c.label);
@@ -398,6 +553,9 @@ export async function runTool(call: ToolCallRecord, ctx: ToolContext): Promise<T
           lines.push(`· 不满足：${item.label}${item.gap ? `（${item.gap}）` : ''}`);
         }
         if (missing.length > 0) lines.push(`· 待补充：${missing.slice(0, 8).join('、')}`);
+        if (ignored.length > 0) {
+          lines.push(`· 字段提示：${ignored.join('、')} 的值不符合该政策字段定义，已忽略并按待补充处理。`);
+        }
         return {
           record: {
             id: call.id,

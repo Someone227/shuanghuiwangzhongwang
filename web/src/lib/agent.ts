@@ -28,6 +28,24 @@ export interface ToolResultRecord {
   durationMs: number;
 }
 
+/** search_policies 单条命中：关键词 / 本地语义双路检索的来源与出处 */
+export interface PolicySearchHit {
+  id: string;
+  title: string;
+  category: string;
+  issuer?: string;
+  year?: number | string;
+  score: number;
+  snippet: string;
+  /** 命中片段出处：章节标题 / 条件组名 / 材料清单 */
+  ref?: string;
+  kind?: 'section' | 'group' | 'material';
+  /** 命中的检索通道：keyword 关键词、semantic 语义 */
+  sources?: Array<'keyword' | 'semantic'>;
+  keywordScore?: number;
+  semanticScore?: number;
+}
+
 export interface VerdictSummary {
   pass: number;
   fail: number;

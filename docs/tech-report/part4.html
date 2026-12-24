@@ -9,17 +9,17 @@
   <table class="compact">
     <thead><tr><th style="width:19%">路由</th><th style="width:16%">页面</th><th style="width:11%">代码行</th><th>核心职责</th></tr></thead>
     <tbody>
-      <tr><td><code>/</code></td><td>首页</td><td class="num">197</td><td>产品介绍、4 个数据统计、六步链路、三个入口（开始匹配 / 政策雷达 / 申报日历）</td></tr>
-      <tr><td><code>/policies</code></td><td>政策库</td><td class="num">344</td><td>32 份政策卡片，14 个分类筛选 + 模糊搜索（含原文命中），每页 8 条分页</td></tr>
-      <tr><td><code>/policies/:id</code></td><td>政策详情</td><td class="num">479</td><td>条件树、材料、时间节点、原文分段、同类推荐，一页读完不做判定</td></tr>
-      <tr><td><code>/match/:id</code></td><td>判定页</td><td class="num">345</td><td>动态表单 + 逐条判定 + 结论卡 + 材料清单 + 时间节点 + 原文高亮</td></tr>
-      <tr><td><code>/radar</code></td><td>政策雷达</td><td class="num">583</td><td>26 项共性画像 → 32 份政策四层分层（初筛适合 / 差几项 / 信息不够 / 不符）</td></tr>
-      <tr><td><code>/calendar</code></td><td>申报日历</td><td class="num">438</td><td>60 个时间节点按月聚合，标责任方，区分「个人要办」与「学校流程」</td></tr>
-      <tr><td><code>/applications</code></td><td>我的申请</td><td class="num">508</td><td>申请单：材料勾选、时间节点勾选、四段阶段推进、截止倒计时与操作记录（未登录也能用，存本机）</td></tr>
-      <tr><td><code>/advisor</code></td><td>AI 顾问</td><td class="num">344</td><td>自然语言对话：Agent 选工具检索/判定，流式回答 + 工具卡片 + 判定卡片；支持语音输入与 <code>?q=</code> 直达</td></tr>
+      <tr><td><code>/</code></td><td>首页</td><td class="num">310</td><td>产品介绍、4 个数据统计、六步链路、三个入口（开始匹配 / 政策雷达 / 申报日历），环形图展示判定结果构成</td></tr>
+      <tr><td><code>/policies</code></td><td>政策库</td><td class="num">451</td><td>32 份政策卡片，14 个分类筛选 + 模糊搜索（含原文命中），每页 8 条分页，顶部统计条</td></tr>
+      <tr><td><code>/policies/:id</code></td><td>政策详情</td><td class="num">492</td><td>条件树、材料、时间节点、原文分段、同类推荐，一页读完不做判定</td></tr>
+      <tr><td><code>/match/:id</code></td><td>判定页</td><td class="num">398</td><td>动态表单 + 逐条判定 + 结论卡 + 材料清单 + 时间节点 + 原文高亮</td></tr>
+      <tr><td><code>/radar</code></td><td>政策雷达</td><td class="num">689</td><td>26 项共性画像 → 32 份政策四层分层（初筛适合 / 差几项 / 信息不够 / 不符），SVG 分布可视化</td></tr>
+      <tr><td><code>/calendar</code></td><td>申报日历</td><td class="num">451</td><td>60 个时间节点按月聚合，标责任方，区分「个人要办」与「学校流程」</td></tr>
+      <tr><td><code>/applications</code></td><td>我的申请</td><td class="num">582</td><td>申请单：材料勾选、时间节点勾选、四段阶段推进、截止倒计时与操作记录（未登录也能用，存本机）</td></tr>
+      <tr><td><code>/advisor</code></td><td>AI 顾问</td><td class="num">389</td><td>自然语言对话：Agent 选工具检索/判定，流式回答 + 工具卡片（含检索来源与分数）+ 判定卡片；支持语音输入与 <code>?q=</code> 直达</td></tr>
       <tr><td><code>/import</code></td><td>截图导入</td><td class="num">147</td><td>上传政策截图 → 本地 OCR → 预览/复制文本 → 一键带去 AI 顾问提问</td></tr>
       <tr><td><code>/login</code></td><td>登录注册</td><td class="num">156</td><td>单栏表单，演示账号一键填入</td></tr>
-      <tr><td><code>/account</code></td><td>个人中心</td><td class="num">489</td><td>判定记录、填报进度、画像概览、本地数据清除（需登录）</td></tr>
+      <tr><td><code>/account</code></td><td>个人中心</td><td class="num">551</td><td>判定记录、填报进度、画像概览、本地数据清除（需登录）</td></tr>
     </tbody>
   </table>
   <p class="tbl-cap"><b>表 7-1</b>　11 个路由。前 7 个无需登录即可使用，申请单在未登录时自动落浏览器本地；
@@ -38,32 +38,35 @@
   判定之后还有第四个去向：<b>我的申请</b>——它不参与判定，只承接判定与日历给出的材料和时间节点，
   并用阶段与勾选记录「办到哪一步」。这样每个页面都只有一个主角，不会互相稀释。</p>
 
-  <h2 class="sec"><span class="n">7.3</span>组件设计：三个复用组件</h2>
+  <h2 class="sec"><span class="n">7.3</span>组件设计：六个复用组件</h2>
   <table class="compact">
     <thead><tr><th style="width:20%">组件</th><th style="width:11%">行数</th><th>设计要点</th></tr></thead>
     <tbody>
       <tr><td><code>ProfileForm.vue</code></td><td class="num">189</td><td>按 <code>fields[].group</code> 分组渲染 text/number/boolean/select/multiselect 五种控件；
         number 带单位后缀（年、%、人），select 支持「请选择」空态；受控组件 + 统一的 <code>v-model:profile</code></td></tr>
-      <tr><td><code>VerdictReport.vue</code></td><td class="num">223</td><td>结论卡（三档配色）+ 四状态计数 + 通道卡片 + 逐条判定（默认展开不通过的）+ 材料清单 + 时间节点 + 接下来做什么</td></tr>
+      <tr><td><code>VerdictReport.vue</code></td><td class="num">296</td><td>结论卡（三档配色）+ 四状态计数 + 通道卡片 + 逐条判定（默认展开不通过的）+ 材料清单 + 时间节点 + 接下来做什么</td></tr>
       <tr><td><code>PolicyText.vue</code></td><td class="num">126</td><td>渲染 <code>originalText</code> 分段，把判定命中的 <code>quote</code> 用 <code>mark</code> 高亮；
         段落按 <code>sections[]</code> 折叠，点击「在原文中查看」跳转到对应段落</td></tr>
+      <tr><td><code>AppIcon.vue</code></td><td class="num">138</td><td>全站统一的线性 SVG 图标集（无图标库依赖），供 11 个页面与 App 外壳复用</td></tr>
+      <tr><td><code>ToolCallCard.vue</code></td><td class="num">158</td><td>AI 顾问的工具调用卡片：展示工具摘要；对 <code>search_policies</code> 额外展示命中政策、来源徽章（关键词 / 语义）、相似度分数与原文出处片段</td></tr>
+      <tr><td><code>VerdictRing.vue</code></td><td class="num">89</td><td>纯 SVG 分段环形进度（<code>pathLength=100</code> + <code>stroke-dasharray</code>），按判定结果占比绘制，不引入图表库</td></tr>
     </tbody>
   </table>
-  <p class="tbl-cap"><b>表 7-2</b>　三个组件被 4 个页面复用。</p>
+  <p class="tbl-cap"><b>表 7-2</b>　六个组件被多个页面与 App 外壳复用。</p>
 
   <h2 class="sec"><span class="n">7.4</span>双主题：一套语义 token，两个色板</h2>
   <p>早期版本把颜色写死在组件里，改深色主题时要逐个页面改 <code>bg-white</code>/<code>text-slate-900</code>，漏改就会出现「深色页面里一块白卡」。
   后来统一改成<b>只用语义类名</b>：组件写 <code>bg-surface</code>/<code>text-ink</code>/<code>border-line</code>/<code>text-on-brand</code>，
   颜色值集中在 CSS 变量里，切换主题只换变量。</p>
   <table class="compact">
-    <thead><tr><th style="width:16%">语义 token</th><th style="width:30%">青绿浅色（默认）</th><th>午夜 AI 深色</th></tr></thead>
+    <thead><tr><th style="width:16%">语义 token</th><th style="width:30%">靛青朱印（默认浅色）</th><th>墨夜靛蓝（深色）</th></tr></thead>
     <tbody>
-      <tr><td><code>--brand</code></td><td>#0f6f5c（墨绿，政务可信感）</td><td>#38bdf8（天蓝，科技感）</td></tr>
-      <tr><td><code>--accent</code></td><td>#c2410c（朱红，用于「注意事项」）</td><td>#818cf8（靛紫，用于强调）</td></tr>
-      <tr><td><code>--bg</code></td><td>#f7f8f3（米白）</td><td>#080c16（深空）</td></tr>
-      <tr><td><code>--surface</code></td><td>#ffffff（卡片）</td><td>#0f1522（卡片）</td></tr>
-      <tr><td><code>--ink</code></td><td>#14201c（正文）</td><td>#e6edf7（正文）</td></tr>
-      <tr><td><code>--line</code></td><td>#dfe5da（描边）</td><td>#1f2b3d（描边）</td></tr>
+      <tr><td><code>--brand</code></td><td>#3d6c9f（靛青，用于主操作与标题）</td><td>#6e9fd3（浅靛，用于夜间主色）</td></tr>
+      <tr><td><code>--accent</code></td><td>#b3382c（朱砂，用于「注意事项」）</td><td>#df8468（暖朱，用于强调）</td></tr>
+      <tr><td><code>--bg</code></td><td>#f6f1e6（宣纸米白）</td><td>#12100d（暖墨底）</td></tr>
+      <tr><td><code>--surface</code></td><td>#fffdf8（卡片）</td><td>#1c1913（卡片）</td></tr>
+      <tr><td><code>--ink</code></td><td>#2b2118（正文）</td><td>#f0e8d9（正文）</td></tr>
+      <tr><td><code>--line</code></td><td>#e2d7c2（描边）</td><td>#332c21（描边）</td></tr>
       <tr><td>状态色</td><td>pass 绿 / fail 红 / unknown 琥珀 / warn 橙</td><td>同语义，降低饱和度并提高亮度以适配深底</td></tr>
     </tbody>
   </table>
@@ -90,7 +93,7 @@
 
   <p class="lead">质量保障的重点是判定引擎的单元测试，以及「数据与原文是否对得上」的契约测试；UI 测试不在其中。</p>
 
-  <h2 class="sec"><span class="n">8.1</span>测试分层：13 个文件 / 106 个用例</h2>
+  <h2 class="sec"><span class="n">8.1</span>测试分层：13 个文件 / 111 个用例</h2>
   <p>测试用 Node 原生 test runner（<code>tsx --test</code>）运行，不引入 Jest/Vitest，启动快、无额外配置。13 个文件按「一个失败模式一个文件」组织：</p>
   <table class="compact">
     <thead><tr><th style="width:22%">测试文件</th><th class="num" style="width:8%">用例</th><th>它守的是什么</th></tr></thead>
@@ -106,13 +109,13 @@
       <tr><td><code>store.test.ts</code></td><td class="num">8</td><td>用户数据读写：判定记录上限 20 条、进度按政策覆盖、并发写入不丢数据</td></tr>
       <tr><td><code>applications.test.ts</code></td><td class="num">6</td><td>截止日推断：年度节点今年/明年折算、月底折算、过期日期与相对时限不猜</td></tr>
       <tr><td><code>userdata/applications.test.ts</code></td><td class="num">8</td><td>申请单存储：勾选更新、阶段推进留痕、数量与记录上限、账号隔离、删除与清空</td></tr>
-      <tr><td><code>agent/agent.test.ts</code></td><td class="num">9</td><td>工具分派：5 个工具的参数校验、radar 槽位映射、无判定结果时的纠正提醒注入</td></tr>
-      <tr><td><code>rag/rag.test.ts</code></td><td class="num">4</td><td>语料切块完整性、语义/关键词两路检索合并、索引缺失时的降级行为</td></tr>
+      <tr><td><code>agent/agent.test.ts</code></td><td class="num">14</td><td>工具分派：5 个工具的参数校验、字段清单与字段清洗、检索来源与两路合并、radar 槽位映射、无判定结果时的纠正提醒注入</td></tr>
+      <tr><td><code>rag/rag.test.ts</code></td><td class="num">4</td><td>语料切块完整性、索引可加载与块数检查、口语化查询前 5 命中（模型不可用时跳过）</td></tr>
     </tbody>
   </table>
-  <p class="tbl-cap"><b>表 8-1</b>　13 个测试文件共 106 个用例。断言示例：留空的硬性条件返回 unknown 而不是 fail。</p>
-  <p>运行方式与耗时：<code>pnpm test</code>（根目录转发到 server 包），全部 106 个用例在数秒内跑完（RAG 测试用桩向量，
-    不依赖模型下载），因此可以在每次提交前无负担执行。</p>
+  <p class="tbl-cap"><b>表 8-1</b>　13 个测试文件共 111 个用例。断言示例：留空的硬性条件返回 unknown 而不是 fail。</p>
+  <p>运行方式与耗时：<code>pnpm test</code>（根目录转发到 server 包），全部 111 个用例在数秒内跑完（RAG 语义用例在模型不可用时自动跳过），
+    因此可以在每次提交前无负担执行。</p>
 
   <h2 class="sec"><span class="n">8.2</span>契约测试：把「AI 可能错」变成「结构必须对」</h2>
   <p><code>policies.test.ts</code> 是整套测试里最特别的一个：它不测函数，只测<b>数据本身</b>。断言项包括：</p>
@@ -138,7 +141,7 @@
     <thead><tr><th style="width:6%">#</th><th style="width:30%">步骤</th><th>命令 / 产物</th></tr></thead>
     <tbody>
       <tr><td>1</td><td>类型检查</td><td><code>pnpm --filter server typecheck</code>、<code>pnpm --filter web typecheck</code>（均需 0 错误）</td></tr>
-      <tr><td>2</td><td>单元与契约测试</td><td><code>pnpm --filter server test</code> → 79 passed</td></tr>
+      <tr><td>2</td><td>单元与契约测试</td><td><code>pnpm --filter server test</code> → 111 passed</td></tr>
       <tr><td>3</td><td>导出静态数据</td><td><code>pnpm --filter server exec tsx scripts/export-static-data.mjs</code> → <code>web/public/static-data/*.json</code></td></tr>
       <tr><td>4</td><td>前端构建</td><td><code>pnpm --filter web run build:pages</code>（<code>base=/shuanghuiwangzhongwang/</code>，<code>VITE_STATIC_DATA=true</code>）</td></tr>
       <tr><td>5</td><td>发布到 gh-pages</td><td><code>node tools/deploy-pages.mjs</code>：用 GitHub Git Data API 建 tree → commit → 快进 gh-pages 分支</td></tr>

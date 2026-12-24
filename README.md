@@ -3,7 +3,7 @@
 > **贴一份政策原文，30 秒知道自己够不够格。**
 > 逐条判定 · 差在哪 · 缺什么材料 · 每条结论都能点回原文
 
-[**在线演示**](https://someone227.github.io/shuanghuiwangzhongwang/) · [**演示视频**](https://www.bilibili.com/video/BV147sd6vEzq/) · [**技术文档（PDF · 30 页）**](./docs/能申吗-技术文档-v2.0.pdf) · [**评委快速验证**](#评委快速验证) · [**AI 协同记录**](./docs/ai-log/)
+[**在线演示**](https://someone227.github.io/shuanghuiwangzhongwang/) · [**技术文档（PDF · 30 页）**](./docs/能申吗-技术文档-v2.0.pdf) · [**评委快速验证**](#评委快速验证) · [**AI 协同记录**](./docs/ai-log/)
 
 ![首页](./docs/screenshots/home-light.png)
 
@@ -34,7 +34,7 @@
 
 ## 关键数字
 
-| 32 | 339 | 106 | 判定 0 |
+| 32 | 339 | 111 | 判定 0 |
 | --- | --- | --- | --- |
 | 份国家级政策 | 条可判定条件 | 项自动化测试 | 判定 token 消耗 |
 
@@ -44,8 +44,9 @@
 | 结构化产出 | 146 个条件组 · 339 条条件 · 332 个字段 · 84 项材料 · 60 个时间节点 |
 | 政策雷达 | 332 个字段归并为 26 项共性画像，一次填写横判 32 份政策 |
 | AI 调用 | 建库期 37 次（32 份政策，5 份重试），合计 219,952 token；运行期 AI 顾问按需调用，判定本身零 token |
-| 判定引擎 | `server/src/domain/matcher.ts` 375 行纯函数，支持 10 种操作符与字段间比较 |
-| 工程质量 | 106 个测试（13 个测试文件）· 前后端 typecheck · 提交历史可逐条追溯 |
+| RAG 评测 | 32 条口语化正向查询 + 8 条无关查询：Recall@3 100%、MRR 0.979；0.5 阈值下无关查询误命中 1/8（[明细](./docs/rag-eval.md)） |
+| 判定引擎 | `server/src/domain/matcher.ts` 374 行纯函数，支持 10 种操作符与字段间比较 |
+| 工程质量 | 111 个测试（13 个测试文件）· 前后端 typecheck · 提交历史可逐条追溯 |
 | 部署形态 | 双形态：服务端版（账号体系）+ GitHub Pages 纯静态版（零后端、断网可用） |
 
 ---
@@ -84,9 +85,9 @@ DeepSeek 抽取（JSON Output · temperature 0 · 只做一次）
 
 这样设计的原因：
 
-1. **判定永远可复现**：判定结果只由「条件树 + 用户输入」决定，106 个测试覆盖判定引擎、并列通道、政策库数据契约、政策雷达、申报日历、账号体系、申请进度、Agent 与 RAG。
+1. **判定永远可复现**：判定结果只由「条件树 + 用户输入」决定，111 个测试覆盖判定引擎、并列通道、政策库数据契约、政策雷达、申报日历、账号体系、申请进度、Agent 与 RAG。
 2. **现场演示不烧钱**：不配 Key 也能完整跑通判定（政策库已随仓库提交）；AI 顾问不配 Key 自动降级为提示，判定不受影响。
-3. **可解释、可追溯**：每条条件都带原文段落引用（`docRef` + `quote`），测试断言每句 quote 都能在原文中逐字找到；顾问回答里的判定卡片同样由引擎产生、同样点得回原文。
+3. **可解释、可追溯**：每条条件都带原文段落引用（`docRef` + `quote`），测试断言每句 quote 都能在原文中逐字找到；顾问回答里的判定卡片同样由引擎产生，卡片右上角可点回政策详情逐条查看原文。
 4. **过时条款不当成有效条件**：政策原文里的历史金额、试点省份等已失效条款不参与判定，页面顶部显式提示现行标准（如助学贷款额度此后已多次上调），不假装它还有效。
 
 **AI 用在哪些环节、怎么控住它**，见 [技术文档 第 4 章](./docs/能申吗-技术文档-v2.0.pdf)：抽取的 9 条提示词要求、运行期 Agent 的防幻觉三约束、37 次建库调用的完整留痕（[docs/ai-log/](./docs/ai-log/)）。
@@ -98,23 +99,25 @@ DeepSeek 抽取（JSON Output · temperature 0 · 只做一次）
 | 能力 | 实现 | 成本 |
 | --- | --- | --- |
 | 对话式咨询 | 两段式 Agent 循环（决策非流式 + 回答流式），最多 5 轮工具调用 | DeepSeek，按需 |
-| 语义检索 | 418 块政策语料本地向量索引，`bge-small-zh-v1.5`（q8 量化）离线嵌入，混合关键词检索 | 零 |
+| 语义检索 | 418 块政策语料本地向量索引，`bge-small-zh-v1.5`（q8 量化）离线嵌入，关键词 + 语义双路召回；工具卡片标注命中来源、分数、章节出处与片段 | 零 |
 | 工具调用 | 5 个工具：`search_policies` / `get_policy_detail` / `match_policy` / `radar_match` / `get_calendar`，执行体全部复用确定性引擎 | 零 |
 | 截图提问 | 本地 tesseract OCR（chi_sim），识别政策截图作为提问素材 | 零 |
 | 语音提问 | Web Speech API（浏览器原生，不支持自动隐藏） | 零 |
-| MCP 服务 | `pnpm --filter server run mcp` 启动 stdio MCP Server，同一套 5 工具可接入 Claude / Cursor 等客户端 | 零 |
+| MCP 服务 | `pnpm --filter server run mcp` 启动 stdio MCP Server，同一套 5 工具可接入 Claude / Cursor 等客户端；`node tools/mcp-demo.mjs` 用官方 SDK 客户端实测 | 零 |
 
-**防幻觉三约束**：① 系统提示词硬性要求「资格结论只能来自 `match_policy` 工具，禁止自行推断」；② Agent 拿到判定结果前不得给出结论，超过轮次仍无判定时注入提醒重新执行；③ 判定卡片与回答分开展示，结论以卡片为准、逐条可点回原文。
+**检索可验证**：`search_policies` 同时运行关键词与本地语义两路，同一政策去重合并后标注「关键词 / 语义 / 关键词 + 语义」、综合分、章节出处与命中片段，在前端工具卡片上直接展开前 3 条（超过 3 条提示还有多少条）。离线评测集为 32 条正向口语化查询 + 8 条与政策库无关的查询：正向 Recall@3 100%、Recall@1 96.9%、MRR 0.979；0.5 阈值下 8 条无关查询仍有 1 条误命中（最高分 0.529），说明向量阈值不能单独过滤所有无关问题，线上还会结合关键词与模型二次判断。完整逐条明细与复现方式见 [docs/rag-eval.md](./docs/rag-eval.md)，命令：`pnpm --filter server eval:rag`。
+
+**防幻觉三约束**：① 系统提示词硬性要求「资格结论只能来自 `match_policy` 工具，禁止自行推断」；② Agent 拿到判定结果前不得给出结论，超过轮次仍无判定时注入提醒重新执行；③ 判定卡片与回答分开展示，结论以卡片为准，卡片可点回政策详情逐条查看原文。
 
 ---
 
 ## 界面
 
-**逐条判定（深色主题）** —— 左侧填情况，右侧逐条结论、并列通道、原文引用，右上角是结论印章：
+**逐条判定（深色主题）** —— 左侧填情况，右侧环形进度、结论印章、逐条结论、并列通道与原文引用：
 
 ![逐条判定](./docs/screenshots/match-dark.png)
 
-**政策雷达（浅色主题）** —— 填一次 26 项画像，32 份政策分四层：
+**政策雷达（浅色主题）** —— 填一次 26 项画像，32 份政策分四层，分组统计可视化：
 
 ![政策雷达](./docs/screenshots/radar-light.png)
 
@@ -179,7 +182,7 @@ DeepSeek 抽取（JSON Output · temperature 0 · 只做一次）
 <https://someone227.github.io/shuanghuiwangzhongwang/>
 
 纯静态版：政策 JSON 静态化 + 判定引擎打包进浏览器，**不需要后端、不需要 API Key、断网也能判定**。
-静态版没有账号体系（登录与个人中心需要后端），AI 顾问与截图导入降级为提示卡片，其余功能完全一致。
+静态版没有账号体系（登录与个人中心需要后端），AI 顾问与截图导入降级为提示卡片，其余功能完全一致。在线演示版是纯静态版，不含需要服务端的 Agent / MCP / OCR 完整体验；如需验证这些能力，请本地运行完整版。
 
 <details>
 <summary>静态版怎么构建与发布（三步）</summary>
@@ -217,10 +220,19 @@ pnpm dev          # 前端 http://localhost:5173 · 后端 http://localhost:8787
 **方式三：跑测试（验证引擎真的在算）**
 
 ```bash
-pnpm test         # 106 个测试：判定引擎、并列通道、政策库数据契约、原文回溯、雷达、日历、账号、申请进度、Agent、RAG
+pnpm test         # 111 个测试：判定引擎、并列通道、政策库数据契约、原文回溯、雷达、日历、账号、申请进度、Agent、RAG
 pnpm typecheck    # 前后端类型检查
 pnpm build        # 前端生产构建
 ```
+
+**方式四：验证 RAG 评测与 MCP 服务（可选）**
+
+```bash
+pnpm --filter server eval:rag   # 32 条正向 + 8 条负向的离线检索评测
+node tools/mcp-demo.mjs         # 真实 MCP stdio 客户端：initialize → tools/list → match_policy
+```
+
+评测指标与逐条明细见 [docs/rag-eval.md](./docs/rag-eval.md)；MCP 演示脚本会启动 `server/src/mcp/server.ts`，列出 5 个工具并用国家助学金做一次确定性判定。
 
 ---
 
@@ -278,7 +290,7 @@ pnpm build        # 前端生产构建
 | 时效性 | 只收国家级文件，不含地方/校级细则；原文里的历史金额与试点范围不参与判定，改写进 `notes` 的【现行标准】提示（如国家奖学金 8000 → 10000 元/年，财教〔2024〕181号） |
 | 覆盖范围 | 32 份政策、14 个类别；不是全部资助政策，是「足够覆盖大学生常见场景」的一个集合 |
 | 判定边界 | 结论只反映用户填写的信息，不代替学校与主管部门审核；留空记「待补充」，不猜测 |
-| AI 边界 | 大模型参与建库期抽取与运行期顾问，但资格判定始终由确定性引擎执行；抽取结果经结构校验与人工复核，顾问结论必须来自工具调用 —— 我们提供的是「106 项测试覆盖边界 + 339 条条件全部可回溯原文」，**不宣称「判定准确率 100%」** |
+| AI 边界 | 大模型参与建库期抽取与运行期顾问，但资格判定始终由确定性引擎执行；抽取结果经结构校验与人工复核，顾问结论必须来自工具调用 —— 我们提供的是「111 项测试覆盖边界 + 339 条条件全部可回溯原文」，**不宣称「判定准确率 100%」** |
 | 隐私 | 政策数据公开；用户填报的敏感信息（家庭经济、成绩排名）不落库、不上传；账号只存用户名哈希与判定记录摘要 |
 
 完整的数据清洗、过时条款处理与风险清单见 [技术文档 第 5 章](./docs/能申吗-技术文档-v2.0.pdf)。
@@ -290,12 +302,12 @@ pnpm build        # 前端生产构建
 | 层 | 选型 | 关键点 |
 | --- | --- | --- |
 | 前端 | Vue 3 + Vite 6 + TypeScript + Tailwind CSS v4 | SPA 路由 + 组合式 API；Tailwind v4 的 `@theme` 让双主题只靠 CSS 变量切换 |
-| 后端 | Node.js + Express 4 + TypeScript（tsx 直跑） | 27 个 `/api/*` 端点；无数据库，运行期仅 AI 顾问可选调用大模型 |
+| 后端 | Node.js + Express 4 + TypeScript（tsx 直跑） | 29 个 `/api/*` 端点；无数据库，运行期仅 AI 顾问可选调用大模型 |
 | 政策数据 | JSON 条件树（`data/policies/`） | 32 份政策随仓库提交，和代码同版本、可 diff、可回滚 |
-| 判定引擎 | `server/src/domain/matcher.ts`（375 行纯函数） | 10 种操作符 + 字段间模板比较；同一套代码在 Node 与浏览器里跑 |
+| 判定引擎 | `server/src/domain/matcher.ts`（374 行纯函数） | 10 种操作符 + 字段间模板比较；同一套代码在 Node 与浏览器里跑 |
 | 大模型 | DeepSeek `deepseek-chat`（JSON Output，temperature 0） | 建库期 37 次完整留痕；运行期 Agent 顾问按需调用，判定始终零调用 |
 | 账号体系 | 服务端 JSON + scrypt 密码哈希 + 无状态 HMAC-SHA256 令牌 | 不引入数据库与会话表，重启不掉线 |
-| 测试 | `tsx --test`（Node 内置 test runner） | 106 个用例，零额外依赖 |
+| 测试 | `tsx --test`（Node 内置 test runner） | 111 个用例，零额外依赖 |
 | 部署 | Express 服务端模式 + GitHub Pages 纯静态模式 | `tools/deploy-pages.mjs` 走 REST API 发布，不依赖 CI |
 
 > 关于「为什么数据库仍用 JSON、判定不交给大模型直接答」：判定需要的是确定性，不是自由度；大模型用在了它擅长的地方（理解政策、追问需求），资格结论留给引擎。详见技术文档 2.2 节的选型理由。
@@ -316,13 +328,13 @@ pnpm build        # 前端生产构建
 | M5 体验重构 | 入口重构、模糊搜索与原文命中 |
 | M6 一次完整回滚 | 口语化改造 → 12 分钟回滚，验证回档能力 |
 | M7 申请进度闭环 | 我的申请：材料勾选、阶段推进、截止倒计时 |
-| M8 国赛 AI 升级（v2.0） | Agent 顾问、本地 RAG、MCP 服务、截图 OCR、语音提问；判定引擎零改动 |
+| M8 国赛 AI 升级（v2.0） | Agent 顾问、本地 RAG（来源可视化 + 离线评测）、MCP 服务、截图 OCR、语音提问；判定引擎零改动 |
 
-**AI 协同留痕**：`docs/ai-log/policies/*.json`（32 份）保存每次抽取的完整 messages、响应与 token 用量（不含请求头与 Key），可复现每一次抽取；人工复核的 57 条改动记录在每份政策的 `review` 字段里。
+**AI 协同留痕**：`docs/ai-log/policies/*.json`（32 份）保存每次抽取的完整 messages、响应与 token 用量（不含请求头与 Key），可复现每一次抽取；人工复核的 57 条改动记录在每份政策的 `review` 字段里。运行期 AI 升级的设计决策、验证证据与收口记录见 [M8 国赛 AI 升级](./docs/ai-log/2026-12-14-M8-国赛AI升级.md) 与 [M9 国赛收口](./docs/ai-log/2026-12-24-M9-国赛收口与材料一致性.md)。
 
 **缺陷闭环**：开发过程中记录并修复了 22 个缺陷（D-01 ~ D-22），按「判定语义 / 数据与证据链 / 同步与构建 / 体验」四类归档，每个都有编号、根因说明、修复提交与回归测试，完整记录见技术文档第十章。
 
-**质量门**：`pnpm test`（106 项）+ 前后端 `typecheck` + 构建 + 无头浏览器逐页截图核对，每次改动都跑一遍。
+**质量门**：`pnpm test`（111 项）+ 前后端 `typecheck` + 构建 + 无头浏览器逐页截图核对，每次改动都跑一遍。
 
 ---
 
@@ -339,7 +351,7 @@ pnpm build        # 前端生产构建
 | AI 协同过程证据 | ✅ | [docs/ai-log/](./docs/ai-log/)、`review` 复核记录 |
 | API Key 不入库 | ✅ | `.env` 已被 `.gitignore` 排除，仓库只提供 `.env.example` |
 | 公网在线演示（加分项） | ✅ | <https://someone227.github.io/shuanghuiwangzhongwang/> |
-| 演示视频 5–8 分钟 · 1080p · 普通话 | ✅ | [B 站 · 第九届传智杯 · 能申吗](https://www.bilibili.com/video/BV147sd6vEzq/) |
+| 演示视频 5–8 分钟 · 1080p · 普通话 | ⏳ | 国赛版录制中（脚本见 [docs/video-script.md](./docs/video-script.md)）；上传后补充 B 站链接。省赛版存档：[BV147sd6vEzq](https://www.bilibili.com/video/BV147sd6vEzq/) |
 
 技术文档源文件在 `docs/tech-report/`（HTML 章节 + 构建脚本），可重新生成 PDF。
 
@@ -351,9 +363,9 @@ pnpm build        # 前端生产构建
 .
 ├── web/                          # 前端（Vue 3 + Vite）
 │   ├── src/
-│   │   ├── views/                # 首页 / 政策库 / 详情 / 判定 / 雷达 / 日历 / 登录 / 个人中心
-│   │   ├── components/           # 动态表单、判定报告、原文对照
-│   │   ├── lib/                  # API 封装、登录态、字段分组、结论样式、主题
+│   │   ├── views/                # 11 个页面：首页 / 政策库 / 详情 / 判定 / 雷达 / 日历 / 顾问 / 截图导入 / 申请 / 登录 / 个人中心
+│   │   ├── components/           # 动态表单、判定报告、原文对照、Agent 工具调用卡片
+│   │   ├── lib/                  # API 封装、登录态、字段分组、结论样式、主题、Agent SSE 类型
 │   │   └── router/
 │   └── public/
 ├── server/                       # 后端（Express + TypeScript）
@@ -367,15 +379,18 @@ pnpm build        # 前端生产构建
 │   │   ├── mcp/                   # stdio MCP Server（复用 agent 工具）
 │   │   ├── vision/                # 截图 OCR（本地 tesseract）
 │   │   └── routes/               # /api/policies、/api/radar、/api/calendar、/api/auth、/api/me、/api/agent、/api/vision
-│   └── scripts/                  # 抽取、清洗、偏移修复、静态数据导出
+│   └── scripts/                  # 抽取、清洗、偏移修复、静态数据导出、RAG 评测（eval-rag.ts）
 ├── data/policies/                # 政策原文（raw/）与条件树 JSON，随仓库提交
 ├── docs/
 │   ├── ai-log/                   # AI 协同记录（每次抽取的请求 / 响应 / 用量）
 │   ├── screenshots/              # README 截图
 │   ├── tech-report/              # 技术文档源文件与构建脚本
+│   ├── rag-eval.md               # RAG 离线评测指标与逐条明细
+│   ├── video-script.md           # 国赛版演示视频脚本
 │   └── 能申吗-技术文档-v2.0.pdf   # 技术文档成品（30 页）
 ├── tools/
 │   ├── deploy-pages.mjs          # 把 web/dist 发布到 gh-pages
+│   ├── mcp-demo.mjs              # MCP 官方 SDK 客户端演示（initialize / tools/list / match_policy）
 │   └── git-sync.mjs              # 网络受限时的备用同步工具
 └── AGENTS.md                     # 项目协作与版本管理约定
 ```

@@ -9,6 +9,7 @@
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "tsx --test \"src/**/*.test.ts\"",
+    "eval:rag": "tsx scripts/eval-rag.ts",
     "mcp": "tsx src/mcp/server.ts"
   },
   "dependencies": {

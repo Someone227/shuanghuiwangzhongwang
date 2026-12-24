@@ -29,7 +29,6 @@
   <h2 class="sec"><span class="n">11.2</span>已知技术债</h2>
   <ul>
     <li><code>radar.ts</code> 顶部注释仍写「21 个抽取槽位」，实际已扩到 <b>26 项</b>（<code>RADAR_SLOTS</code> 与界面均为 26）——注释未同步。</li>
-    <li>README 中「70 个单元测试」的表述已过时，当前为 <b>106</b> 个用例（含 Agent 与 RAG）。</li>
     <li>提交历史里有 2 条通过 GitHub 网页直接修改 README 产生的提交（<code>1a6ac60</code>、<code>aeef746</code>），未走 <code>type:</code> 前缀规范。</li>
     <li>时间解析（<code>parseDeadlineText</code>）基于正则规则，能覆盖「每年 X 月 X 日前」「X 月底」「X-X 月」「每学年」等常见表述，
     但遇到「以当年通知为准」「9—10 月」这类模糊表述归入「其他流程节点」，不做硬解析——这是有意的保守处理。</li>
@@ -64,7 +63,7 @@
 <section class="chapter appendix">
   <h1 class="ch"><span class="cn">附</span>附录<span class="en">Appendix</span></h1>
 
-  <h2 class="sec"><span class="n">A</span>接口清单（27 个端点）</h2>
+  <h2 class="sec"><span class="n">A</span>接口清单（29 个端点）</h2>
   <p>后端为 Express，全部挂在 <code>/api</code> 前缀下；带「鉴权」标记的接口需要 <code>Authorization: Bearer &lt;token&gt;</code>。</p>
   <table class="compact">
     <thead><tr><th style="width:12%">方法</th><th style="width:32%">路径</th><th style="width:10%">鉴权</th><th>说明</th></tr></thead>
@@ -88,11 +87,13 @@
       <tr><td>DELETE</td><td><code>/me/records</code></td><td>✔</td><td>清空判定记录</td></tr>
       <tr><td>GET</td><td><code>/me/progress</code></td><td>✔</td><td>全部填报进度汇总</td></tr>
       <tr><td>PUT</td><td><code>/me/progress/:policyId</code></td><td>✔</td><td>更新进度</td></tr>
+      <tr><td>DELETE</td><td><code>/me/progress/:policyId</code></td><td>✔</td><td>删除单条填报进度</td></tr>
       <tr><td>DELETE</td><td><code>/me/data</code></td><td>✔</td><td><b>清空</b>账号全部数据（记录+进度+申请单）</td></tr>
       <tr><td>GET</td><td><code>/me/applications</code></td><td>✔</td><td>申请单列表（最多 30 张）</td></tr>
       <tr><td>POST</td><td><code>/me/applications</code></td><td>✔</td><td>从政策库建单：按原文补齐材料/节点，截止日自动推断</td></tr>
       <tr><td>PATCH</td><td><code>/me/applications/:id</code></td><td>✔</td><td>更新阶段/材料/节点/备注/截止日，写操作记录</td></tr>
       <tr><td>DELETE</td><td><code>/me/applications/:id</code></td><td>✔</td><td>删除单张申请单；不带 <code>:id</code> 时清空全部</td></tr>
+      <tr><td>DELETE</td><td><code>/me/applications</code></td><td>✔</td><td>清空当前用户的全部申请单</td></tr>
       <tr><td>GET</td><td><code>/agent/tools</code></td><td>—</td><td>AI 顾问 5 工具 schema（展示与调试）</td></tr>
       <tr><td>POST</td><td><code>/agent/chat</code></td><td>—</td><td>AI 顾问对话（SSE）：Agent 循环调用工具，流式返回回答与判定卡片</td></tr>
       <tr><td>POST</td><td><code>/vision/ocr</code></td><td>—</td><td>政策截图 OCR（multipart ≤5MB）：返回文本与置信度</td></tr>
@@ -122,7 +123,7 @@
       <tr><td><code>originalText</code></td><td>string</td><td>清洗后的政策原文（条件 quote 必须能在其中逐字定位）</td></tr>
     </tbody>
   </table>
-  <p class="tbl-cap"><b>表 B-1</b>　政策 JSON 顶层结构。完整类型定义见 <code>server/src/domain/types.ts</code>（241 行）。</p>
+  <p class="tbl-cap"><b>表 B-1</b>　政策 JSON 顶层结构。完整类型定义见 <code>server/src/domain/types.ts</code>（226 行）。</p>
 
   <h2 class="sec"><span class="n">C</span>提交规范</h2>
   <table class="compact center">
@@ -154,7 +155,7 @@ curl http://localhost:8787/api/health
 <span class="c"># 4. 质量校验（本项目每次提交前执行）</span>
 pnpm --filter server typecheck
 pnpm --filter web typecheck
-pnpm test                        <span class="c"># 106 个用例（根目录脚本转发到 server 包）</span>
+pnpm test                        <span class="c"># 111 个用例（根目录脚本转发到 server 包）</span>
 
 <span class="c"># 5. 构建 RAG 语义索引（模型缓存 data/rag/models，索引随仓库提交）</span>
 pnpm --filter server exec tsx scripts/build-rag-index.ts
@@ -169,5 +170,5 @@ pnpm --filter server exec tsx --test src/domain/policies.test.ts</pre>
   <p class="tbl-cap"><b>表 D-1</b>　从零复现的完整命令序列。步骤 2 可跳过，不配 Key 也能用全部判定功能。</p>
 
   <p class="small" style="margin-top:8px">本文档由项目仓库 <code>docs/tech-report/</code> 下的 HTML 源文件生成，源文件与代码同仓库、同版本，
-  可与其他提交一起回溯。文档版本 v2.0，对应提交 feat/national-ai 分支，生成日期 2026-12-14。</p>
+  可与其他提交一起回溯。文档版本 v2.0，对应提交 feat/national-ai 分支，生成日期 2026-12-24。</p>
 </section>

@@ -8,7 +8,7 @@
 import { computed } from 'vue';
 
 import AppIcon from '@/components/AppIcon.vue';
-import { TOOL_LABELS, type ToolCallRecord, type ToolResultRecord } from '@/lib/agent';
+import { TOOL_LABELS, type PolicySearchHit, type ToolCallRecord, type ToolResultRecord } from '@/lib/agent';
 
 const props = defineProps<{
   call: ToolCallRecord;
@@ -52,6 +52,38 @@ const summaryLines = computed(() => {
   if (!props.result?.summary) return [];
   return props.result.summary.split('\n').slice(0, 4);
 });
+
+/** 检索命中最多展示 3 条，完整条数在 summary 与「还有 N 条」中说明 */
+const searchHits = computed<PolicySearchHit[]>(() => {
+  if (props.call.name !== 'search_policies' || !props.result?.ok) return [];
+  const data = props.result.data as { hits?: unknown } | undefined;
+  return Array.isArray(data?.hits) ? (data.hits as PolicySearchHit[]).slice(0, 3) : [];
+});
+
+const searchTotal = computed(() => {
+  const data = props.result?.data as { hits?: unknown } | undefined;
+  return Array.isArray(data?.hits) ? data.hits.length : 0;
+});
+
+function hasSource(hit: PolicySearchHit, source: 'keyword' | 'semantic'): boolean {
+  return Array.isArray(hit.sources) && hit.sources.includes(source);
+}
+
+function sourceLabel(hit: PolicySearchHit): string {
+  const keyword = hasSource(hit, 'keyword');
+  const semantic = hasSource(hit, 'semantic');
+  if (keyword && semantic) return '关键词 + 语义';
+  if (semantic) return '语义';
+  return '关键词';
+}
+
+function sourceClass(hit: PolicySearchHit): string {
+  const keyword = hasSource(hit, 'keyword');
+  const semantic = hasSource(hit, 'semantic');
+  if (keyword && semantic) return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
+  if (semantic) return 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300';
+  return 'bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300';
+}
 </script>
 
 <template>
@@ -93,7 +125,29 @@ const summaryLines = computed(() => {
             <span v-if="result" class="tabular-nums text-[10px] text-muted">{{ result.durationMs }} ms</span>
           </span>
         </div>
-        <ul v-if="summaryLines.length" class="mt-1.5 space-y-0.5 text-muted">
+        <div v-if="searchHits.length" class="mt-2 space-y-1.5">
+          <div
+            v-for="hit in searchHits"
+            :key="hit.id"
+            class="rounded-lg border border-line/70 bg-surface-2 px-2.5 py-2 transition hover:border-brand-300"
+          >
+            <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+              <RouterLink :to="`/policies/${hit.id}`" class="min-w-0 truncate text-xs font-medium text-ink hover:text-brand-600">
+                {{ hit.title }}
+              </RouterLink>
+              <span class="rounded-full border border-line px-1.5 py-px text-[10px] text-muted">{{ hit.category }}</span>
+              <span class="ml-auto inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium" :class="sourceClass(hit)">
+                {{ sourceLabel(hit) }}
+              </span>
+              <span v-if="typeof hit.score === 'number'" class="shrink-0 tabular-nums text-[10px] text-muted">分 {{ hit.score }}</span>
+            </div>
+            <p v-if="hit.ref || hit.snippet" class="mt-1 line-clamp-2 text-[11px] leading-relaxed text-muted">
+              <span v-if="hit.ref" class="text-ink-2">「{{ hit.ref }}」</span>{{ hit.snippet }}
+            </p>
+          </div>
+          <p v-if="searchTotal > searchHits.length" class="text-[10px] text-muted">还有 {{ searchTotal - searchHits.length }} 条命中未展开</p>
+        </div>
+        <ul v-else-if="summaryLines.length" class="mt-1.5 space-y-0.5 text-muted">
           <li v-for="(line, index) in summaryLines" :key="index" class="truncate">{{ line }}</li>
         </ul>
         <p v-else-if="pending" class="mt-1.5 text-muted">正在执行…</p>
