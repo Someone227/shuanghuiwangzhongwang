@@ -2,11 +2,13 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const PORT = 9334;
-const HTML = 'file:///C:/Users/30516/Desktop/竞赛/传智杯.git/docs/tech-report/report.html';
-const OUT = 'C:/Users/30516/Desktop/能申吗-技术文档-v2.0.pdf';
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const HTML = pathToFileURL(path.join(HERE, 'report.html')).href;
+const OUT = path.join(HERE, '..', '能申吗-技术文档-v2.0.pdf');
 const PROFILE = path.join(os.tmpdir(), 'edge-pdftool-' + Date.now());
 const FOOT = '<div style="width:100%;padding:0 14mm;font-family:Microsoft YaHei,sans-serif;font-size:7.5pt;color:#8a938e;display:flex;justify-content:space-between;">'
   + '<span>能申吗 · 技术设计文档 v2.0</span><span>第 <span class="pageNumber"></span> / <span class="totalPages"></span> 页</span></div>';

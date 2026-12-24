@@ -11,6 +11,7 @@ import { useRoute } from 'vue-router';
 import AppIcon from '@/components/AppIcon.vue';
 import ToolCallCard from '@/components/ToolCallCard.vue';
 import { isStaticMode } from '@/lib/api';
+import { ADVISOR_REPLAY } from '@/data/advisor-replay';
 import {
   streamAgentChat,
   type AgentTurnMessage,
@@ -48,6 +49,7 @@ const busy = ref(false);
 const scroller = ref<HTMLElement | null>(null);
 let seq = 0;
 let controller: AbortController | null = null;
+const replayDate = ADVISOR_REPLAY.recordedAt.slice(0, 10);
 
 // 语音输入：浏览器原生 Web Speech API（Chrome/Edge 支持中文），不引入任何依赖
 interface SpeechRecognitionLike {
@@ -64,7 +66,28 @@ const supportsVoice = ref(false);
 const listening = ref(false);
 let recognition: SpeechRecognitionLike | null = null;
 
+/** 静态演示版：把真实录制的 SSE 事件流还原成同一套消息/工具/判定结构 */
+function loadReplay(): void {
+  seq += 1;
+  const userTurn: Turn = { id: seq, role: 'user', content: ADVISOR_REPLAY.question, tools: [] };
+  seq += 1;
+  const reply: Turn = { id: seq, role: 'assistant', content: '', tools: [] };
+  for (const event of ADVISOR_REPLAY.events) {
+    if (event.type === 'token') reply.content += event.text;
+    else if (event.type === 'tool_call') reply.tools.push({ call: event.call });
+    else if (event.type === 'tool_result') {
+      const entry = reply.tools.find((item) => item.call.id === event.result.id);
+      if (entry) entry.result = event.result;
+    } else if (event.type === 'verdict') reply.verdict = event.payload;
+  }
+  turns.value = [userTurn, reply];
+}
+
 onMounted(() => {
+  if (isStaticMode) {
+    loadReplay();
+    return;
+  }
   const query = route.query.q;
   if (typeof query === 'string' && query.trim()) input.value = query.trim();
   const globalWindow = window as unknown as {
@@ -212,14 +235,23 @@ onBeforeUnmount(stop);
           <AppIcon name="sparkles" :size="18" />
         </span>
         <div class="min-w-0">
-          <h1 class="text-xl font-semibold tracking-tight">AI 政策顾问</h1>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-xl font-semibold tracking-tight">AI 政策顾问</h1>
+            <span
+              v-if="isStaticMode"
+              class="inline-flex items-center gap-1 rounded-full border border-brand-200 bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-700 dark:border-brand-900/60 dark:bg-brand-950/30 dark:text-brand-300"
+            >
+              <AppIcon name="sparkles" :size="10" />
+              真实运行回放
+            </span>
+          </div>
           <p class="mt-1 text-sm text-muted">
             AI 负责听懂你的情况并追问；<span class="font-medium text-ink-2">能不能申，永远由确定性引擎算</span>，每条结论都能回到原文。
           </p>
         </div>
       </div>
       <button
-        v-if="turns.length > 0"
+        v-if="turns.length > 0 && !isStaticMode"
         type="button"
         class="shrink-0 rounded-full border border-line bg-surface px-3 py-1.5 text-xs text-muted transition hover:border-rose-200 hover:text-rose-600"
         @click="clearAll"
@@ -234,8 +266,9 @@ onBeforeUnmount(stop);
     >
       <AppIcon name="info" :size="16" class="mt-0.5 shrink-0" />
       <p>
-        当前是在线演示版（纯静态、无后端），AI 对话需要服务端版；判定、雷达、日历等确定性功能不受影响。
-        <RouterLink to="/policies" class="ml-1 font-medium underline">去政策库</RouterLink>
+        <strong class="font-semibold">在线演示版 · 真实运行回放</strong>：以下为 {{ replayDate }} 在服务端版录制的一次真实对话 ——
+        本地 RAG 检索 → 读取条件 → 确定性判定 9/9 → 回答。静态版不发起模型调用；想亲手提问，请按仓库 README 在本地启动服务端版。
+        <RouterLink to="/policies" class="ml-1 font-medium underline">先看确定性判定</RouterLink>
       </p>
     </div>
 
@@ -372,7 +405,7 @@ onBeforeUnmount(stop);
         v-model="input"
         rows="2"
         :disabled="busy || isStaticMode"
-        placeholder="例如：我是大二本科生，家里务农，年收入 3 万，能申请助学金吗？"
+        :placeholder="isStaticMode ? '在线演示版为真实回放；交互式提问请本地运行服务端版' : '例如：我是大二本科生，家里务农，年收入 3 万，能申请助学金吗？'"
         class="min-h-[3rem] flex-1 resize-y rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand-400 focus:outline-none disabled:opacity-60"
         @keydown="onKeydown"
       />
@@ -391,6 +424,7 @@ onBeforeUnmount(stop);
         发送
       </button>
     </div>
-    <p class="mt-2 text-[11px] text-muted">Enter 发送 · Shift+Enter 换行 · 填写内容不保存 · 结论供参考，最终以学校 / 主管部门审核为准</p>
+    <p v-if="isStaticMode" class="mt-2 text-[11px] text-muted">回放录制于 {{ replayDate }} · 静态版不访问后端、不调用模型 · 工具输出与判定结果均为真实运行时数据</p>
+    <p v-else class="mt-2 text-[11px] text-muted">Enter 发送 · Shift+Enter 换行 · 填写内容不保存 · 结论供参考，最终以学校 / 主管部门审核为准</p>
   </div>
 </template>

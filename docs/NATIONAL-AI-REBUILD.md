@@ -17,7 +17,7 @@
 | D4 RAG | 418 块语料 + bge-small-zh（q8）+ 余弦检索 + 混合检索（阈值 0.5）+ 索引入库 | `d7538d0` |
 | D5 MCP | stdio MCP Server，5 工具对外暴露，SDK Client 实测通过 | `3bad7e8` |
 | D6-7 多模态 | 截图 OCR（本地 tesseract，115 字/置信度 90）+ 语音输入（Web Speech API）+ `/import` 页 | `254b23f` |
-| D8 技术文档 v2 | 第 4 章 AI 架构重写（建库期编译 + 运行期 Agent/RAG/MCP/多模态 + 降级链）、数字更新（11 路由/27 端点/106 测试/13 文件）、附录压至 2 页、全文 30 页；输出桌面《能申吗-技术文档-v2.0.pdf》 | 本次提交 |
+| D8 技术文档 v2 | 第 4 章 AI 架构重写（建库期编译 + 运行期 Agent/RAG/MCP/多模态 + 降级链）、数字更新（11 路由/27 端点/106 测试/13 文件）、附录压至 2 页、全文 30 页；输出《能申吗-技术文档-v2.0.pdf》 | 本次提交 |
 
 ## 验证基线（下次改动后必须复跑）
 
@@ -28,10 +28,10 @@
 
 ## 环境说明
 
-- Node 不在系统 PATH，用 DSH 自带：`C:\Users\30516\.dsh\dsh-runtimes\dsh-next-primary-runtime\dependencies\node\bin\node.exe`
+- Node.js ≥ 20.19 加入 PATH 即可（`node -v` 验证）
 - 模型缓存：`data/rag/models/`（约 40MB，已 gitignore）；重建索引：`pnpm --filter server exec tsx scripts/build-rag-index.ts`
 - `.env` 需要 `DEEPSEEK_API_KEY`（服务端从仓库根目录兜底加载，`config.ts` 已修）
-- 静态版（GitHub Pages）无后端：`/advisor` 与 `/import` 自动降级为提示卡片
+- 静态版（GitHub Pages）无后端：`/advisor` 为 2026-12-24 服务端真实运行回放，`/import` 附 OCR 真实识别示例
 
 ## 待办
 

@@ -9,6 +9,8 @@ import { onBeforeUnmount, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { isStaticMode } from '@/lib/api';
+import ocrDemoImage from '@/assets/ocr-demo-policy.png';
+import { OCR_SAMPLE } from '@/data/ocr-sample';
 
 const router = useRouter();
 const fileInput = ref<HTMLInputElement | null>(null);
@@ -93,8 +95,22 @@ onBeforeUnmount(() => {
       v-if="isStaticMode"
       class="mb-4 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-200"
     >
-      当前是在线演示版（纯静态无后端），截图识别需要服务端版。
+      当前是在线演示版（纯静态无后端），上传识别需要服务端版；下面是 2026-12-24 服务端版对示例截图的一次真实识别记录。
     </div>
+
+    <section v-if="isStaticMode" class="mb-5 rounded-2xl border border-line bg-surface p-4">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+        <span class="font-medium text-ink-2">在线演示版 · OCR 真实识别示例</span>
+        <span>{{ OCR_SAMPLE.chars }} 字 · 置信度 {{ OCR_SAMPLE.confidence }} · {{ (OCR_SAMPLE.durationMs / 1000).toFixed(1) }} 秒</span>
+      </div>
+      <div class="grid gap-4 md:grid-cols-2">
+        <img :src="ocrDemoImage" :alt="OCR_SAMPLE.title" class="w-full rounded-lg border border-line" />
+        <div class="min-w-0">
+          <p class="text-xs text-muted">tesseract.js 中文模型在本机识别，原文照录（未做人工校对）：</p>
+          <pre class="mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-ink-2">{{ OCR_SAMPLE.text }}</pre>
+        </div>
+      </div>
+    </section>
 
     <div
       class="rounded-2xl border border-dashed border-line-2 bg-surface-2/50 p-6 text-center transition hover:border-brand-300"

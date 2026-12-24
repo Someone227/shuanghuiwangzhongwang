@@ -11,12 +11,52 @@ const steps = [
   { no: '02', title: 'AI 抽条件', desc: 'DeepSeek 把上万字原文抽成结构化条件树：学历、年级、户籍、金额…' },
   { no: '03', title: '人工复核', desc: '逐条核对条款与引用，过时条款（如 2008 年的贷款额度）显式标注' },
   { no: '04', title: '填自己', desc: '表单字段由政策动态生成，只问这份政策真正用得上的信息' },
-  { no: '05', title: '本地判定', desc: '运行期零 token：规则引擎在服务端本地逐条判定，可复现、可单测' },
+  { no: '05', title: '本地判定', desc: '判定零 token：规则引擎在服务端本地逐条判定，可复现、可单测；AI 顾问只负责理解与编排' },
   { no: '06', title: '回溯原文', desc: '每条结论都能点回原文章节并高亮原句，结论有据可查' },
 ];
 
-const stacks = ['Vue 3', 'Vite', 'Tailwind v4', 'TypeScript', 'Express', 'DeepSeek'];
+const stacks = [
+  'Vue 3',
+  'Vite',
+  'Tailwind v4',
+  'TypeScript',
+  'Express',
+  'DeepSeek',
+  'bge-small-zh · 本地 RAG',
+  'tesseract.js',
+  'MCP',
+];
 
+const aiCapabilities = [
+  {
+    icon: 'sparkles',
+    title: 'AI 顾问 Agent',
+    desc: '自然语言提问 → 最多 5 轮工具编排（检索 / 读政策 / 判定 / 雷达 / 日历）→ 回答流式输出；资格结论必须由引擎给出。',
+    to: '/advisor',
+    link: '体验真实回放',
+  },
+  {
+    icon: 'search',
+    title: '本地 RAG 双路检索',
+    desc: '418 块政策语料，bge-small-zh-v1.5 离线向量 + 关键词召回；命中来源、分数、章节出处与片段在工具卡片直接可见。',
+    to: '/advisor',
+    link: '看检索命中',
+  },
+  {
+    icon: 'image',
+    title: '截图 OCR · 语音提问',
+    desc: 'tesseract 中文 OCR 在本机识别政策截图，Web Speech 语音输入（浏览器原生）；识别结果可一键带去问顾问。',
+    to: '/import',
+    link: '看 OCR 示例',
+  },
+  {
+    icon: 'shield',
+    title: 'MCP Server',
+    desc: '同一套 5 个工具通过 stdio MCP 暴露，可接入 Claude / Cursor 等客户端；共用一套实现与确定性判定。',
+    to: '/advisor',
+    link: '看工具调用',
+  },
+] as const;
 const sceneTags = [
   '国家奖学金',
   '励志奖学金',
@@ -231,6 +271,42 @@ const previewSegments = [
     </section>
 
     <section class="mt-16">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div class="max-w-2xl">
+          <h2 class="text-sm font-semibold tracking-wider text-faint uppercase">国赛新增 · 运行期 AI 能力</h2>
+          <p class="mt-2 text-sm leading-relaxed text-ink-2">
+            AI 不是外挂一个聊天框：Agent 编排 5 个工具，RAG 本地双路检索，OCR / 语音多模态输入，MCP 对外开放；资格结论始终由确定性引擎给出。
+            <span class="text-faint">在线演示版里的顾问对话为 2026-12-24 真实运行录制回放。</span>
+          </p>
+        </div>
+        <RouterLink
+          to="/advisor"
+          class="inline-flex shrink-0 items-center gap-2 rounded-lg border border-brand-300 bg-brand-50 px-4 py-2 text-sm font-medium text-brand-700 transition hover:border-brand-400 hover:bg-brand-100"
+        >
+          <AppIcon name="sparkles" :size="15" />
+          打开 AI 顾问
+        </RouterLink>
+      </div>
+      <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <article
+          v-for="cap in aiCapabilities"
+          :key="cap.title"
+          class="rounded-2xl border border-line bg-surface p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md"
+        >
+          <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
+            <AppIcon :name="cap.icon" :size="16" />
+          </div>
+          <h3 class="mt-3 text-sm font-semibold text-ink">{{ cap.title }}</h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-ink-2">{{ cap.desc }}</p>
+          <RouterLink :to="cap.to" class="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline">
+            {{ cap.link }}
+            <AppIcon name="arrow-right" :size="12" />
+          </RouterLink>
+        </article>
+      </div>
+    </section>
+
+    <section class="mt-16">
       <h2 class="text-sm font-semibold tracking-wider text-faint uppercase">六步走完一条链路</h2>
       <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <article
@@ -292,12 +368,13 @@ const previewSegments = [
         <div class="max-w-2xl">
           <h2 class="flex items-center gap-2 text-base font-semibold text-ink">
             <AppIcon name="sparkles" :size="16" class="text-brand-500" />
-            大模型只用在「建库」这一步
+            建库期用大模型抽取，运行期各司其职
           </h2>
           <p class="mt-2 text-sm leading-relaxed text-ink-2">
             政策解析是最难的一步，交给 DeepSeek：一次调用把原文抽成条件树，抽取请求与响应全部留档在
             <code class="rounded bg-surface-3 px-1 py-0.5 text-xs">docs/ai-log</code>，可审计、可复现。
-            而每一个用户打开网页做判定时，调用的都是本地规则引擎 —— 不联网、不消耗 token、结果稳定可复现。
+            运行期，AI 顾问（DeepSeek + 5 个工具）负责理解问题、检索原文、追问补充，RAG 用本地 bge-small-zh 向量，OCR 用本地 tesseract；
+            而资格结论永远回到本地规则引擎 —— 判定不联网、不消耗 token、结果稳定可复现。
           </p>
         </div>
         <div class="flex shrink-0 flex-wrap gap-2 text-xs text-muted">

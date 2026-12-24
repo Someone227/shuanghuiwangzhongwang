@@ -13,23 +13,17 @@
 | 2:00–2:25 | 我的申请 | 点结果里的「加入我的申请」（已加入时显示「已加入，去我的申请 →」）→ 进入我的申请 → 展示概览与两张申请单（材料勾选、阶段、截止） | 25s |
 | 2:25–3:05 | 政策雷达 + 申报日历 | 顶栏「政策雷达」→ 用示例画像（或直接访问 `/radar?demo=1`）看四层分布与堆叠条 → 顶栏「申报日历」看 12 个月节点 | 40s |
 | 3:05–5:35 | AI 顾问（重头戏） | 顶栏「AI 顾问」→ 粘贴下面正向问题 → 展示 3 次工具调用、RAG 来源/分数/片段 → 判定卡片 9/9 → 点卡片右上角「查看政策详情与原文」→ 流式回答 | 150s |
-| 5:35–6:00 | 截图 OCR（本地识别） | 地址栏访问 `http://localhost:5173/import`（页面标题「政策截图识别」）→ 上传 `D:\大肥鱼工作站\ocr-demo-policy.png` → 点「开始识别」→ 展示识别结果 → 鼠标停在「用这段文字去问 AI 顾问」 | 25s |
+| 5:35–6:00 | 截图 OCR（本地识别） | 地址栏访问 `http://localhost:5173/import`（页面标题「政策截图识别」）→ 上传提前准备的 `ocr-demo-policy.png`（仓库内副本：`web/src/assets/ocr-demo-policy.png`）→ 点「开始识别」→ 展示识别结果 → 鼠标停在「用这段文字去问 AI 顾问」 | 25s |
 | 6:00–6:30 | MCP 服务 | 切到终端（仓库根目录）：`node tools/mcp-demo.mjs`，展示 initialize、tools/list 5 个工具、match_policy 9/9 | 30s |
 | 6:30–7:00 | 工程质量 + 收尾 | 可切回首页/文档页，口播总结；最后停在首页 | 30s |
 
 ## 录制前准备（重要）
 
 1. **登录 demo 账号**：打开 `http://localhost:5173/login`，账号 `demo`，密码 `NengShenMa2026`。录制用的两张申请单已在这个账号里：国家助学金（阶段：审核中，1/1 材料）、生源地助学贷款（阶段：已提交，2/4 材料）。
-2. **启动服务端版**（若服务已在运行，直接打开页面即可）。两个 PowerShell 窗口：
+2. **启动服务端版**（若服务已在运行，直接打开页面即可）。在仓库根目录执行（需 Node.js ≥ 20.19 与 pnpm）：
    ```powershell
-   $env:Path = 'C:\Users\30516\.dsh\dsh-runtimes\dsh-next-primary-runtime\dependencies\node\bin;' + $env:Path
-   cd 'C:\Users\30516\Desktop\竞赛\传智杯.git\server'
-   node node_modules\tsx\dist\cli.mjs src\index.ts
-   ```
-   ```powershell
-   $env:Path = 'C:\Users\30516\.dsh\dsh-runtimes\dsh-next-primary-runtime\dependencies\node\bin;' + $env:Path
-   cd 'C:\Users\30516\Desktop\竞赛\传智杯.git\web'
-   node node_modules\vite\bin\vite.js --port 5173 --strictPort
+   pnpm install
+   pnpm dev   # 前端 http://localhost:5173 · 后端 http://localhost:8787
    ```
    服务端会自动读取仓库根目录 `.env` 里的 `DEEPSEEK_API_KEY`；缺少 Key 时 AI 顾问会降级提示，无法录制第五幕。
 3. **AI 顾问问题**（提前复制，录制时直接粘贴）：
@@ -44,8 +38,8 @@
    - 家庭经济困难认定情况：已认定为家庭经济困难
    - 以下 5 项全部选「是」：热爱社会主义祖国，拥护中国共产党的领导；遵守宪法和法律，遵守学校规章制度；诚实守信，道德品质优良；勤奋学习，积极上进；生活俭朴
    填完点「开始判定」，预期显示 9/9、符合率 100%。
-5. **OCR 截图素材**：`D:\大肥鱼工作站\ocr-demo-policy.png`（900×760 的政策公告截图，已用本机 OCR 实测：275 字、置信度 90%、约 1.1 秒）。也可临时换学校官网公告截图。
-6. **MCP 终端**：在仓库根目录执行 `node tools/mcp-demo.mjs`。若 `node` 不在 PATH，先在终端执行第 2 步第一行的 PATH 设置；建议终端字号调大（16–18pt），让 5 个工具名和最后的 9/9 判定清楚可见。
+5. **OCR 截图素材**：提前准备 `ocr-demo-policy.png`（900×760 的政策公告截图；仓库内副本 `web/src/assets/ocr-demo-policy.png`；已用本机 OCR 实测：275 字、置信度 90%、约 1.3 秒）。也可临时换学校官网公告截图。
+6. **MCP 终端**：在仓库根目录执行 `node tools/mcp-demo.mjs`。若 `node` 不在 PATH，先确保 Node.js ≥ 20.19 可用；建议终端字号调大（16–18pt），让 5 个工具名和最后的 9/9 判定清楚可见。
 7. **录屏参数**：1080p、30fps，全屏录制浏览器窗口（隐藏书签栏），系统通知静音；AI 顾问发送后工具卡片依次出现，稍等 2–4 秒再开始说话，避免解说赶在画面前面。
 8. **收音**：推荐先录画面、后单独录解说，再对轨；重录成本最低。所有数字口径与 README / 技术文档一致：32 份政策、339 条条件、111 项测试。
 

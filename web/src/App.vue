@@ -98,7 +98,6 @@ onMounted(async () => {
           </div>
 
           <RouterLink
-            v-if="!isStaticMode"
             to="/advisor"
             class="hidden items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-medium transition sm:inline-flex"
             :class="
@@ -109,6 +108,12 @@ onMounted(async () => {
           >
             <AppIcon name="sparkles" :size="13" />
             AI 顾问
+            <span
+              v-if="isStaticMode"
+              class="rounded-full bg-brand-100 px-1.5 py-0.5 text-[10px] leading-none text-brand-700"
+            >
+              回放
+            </span>
           </RouterLink>
 
           <RouterLink
