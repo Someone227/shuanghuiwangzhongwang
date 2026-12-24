@@ -26,5 +26,5 @@ node docs/tech-report/make-pdf.mjs     # 生成 PDF 到 docs/能申吗-技术文
 ## 提交版本
 
 - 文档版本：v2.0（2026-12-24）
-- 对应代码提交：`0594fbc`（`main` 分支）
+- 对应代码提交：`cd20a05`（`main` 分支）
 - PDF：`能申吗-技术文档-v2.0.pdf`，A4 / 30 页（比赛要求 ≤30 页）

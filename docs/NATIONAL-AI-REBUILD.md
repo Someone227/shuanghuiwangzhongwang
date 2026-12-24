@@ -1,6 +1,6 @@
 # 国赛 AI 改造进度（已合并 main）
 
-> 最后更新：2026-12-24 · 功能代码基线 `0594fbc`（`main` 与 `feat/national-ai` 一致）· 静态演示 `gh-pages` 部署 `6dd0711`
+> 最后更新：2026-12-24 · 功能代码基线 `cd20a05`（`main` 与 `feat/national-ai` 一致）· 静态演示 `gh-pages` 部署 `6dd0711`
 
 ## 目标
 
@@ -22,6 +22,7 @@
 | D10 在线演示与隐私清理 | 静态版 `/advisor` 真实运行回放、`/import` 真实 OCR 示例、首页运行期 AI 展示；仓库本机路径清理；GitHub topics 补齐 | `0594fbc` |
 | D11 README v2 | README 重写 + LICENSE + 技术文档 v2.0 PDF 入库 | `51d15b7` |
 | D13 质量门 | 111 项测试（13 个测试文件）全过；前后端 typecheck/build 全过；静态版线上逐页验证 | 见下 |
+| D15 离线可复现 | 本地 RAG 模型（约 24.5MB）与 OCR 语言包（约 2.5MB）随仓库提交，清理首次下载说明，README 补第三方资源许可；干净克隆无需外部模型缓存即可 111 项全过（0 skip） | `cd20a05` |
 
 ## 验证基线（下次改动后必须复跑）
 
@@ -29,6 +30,7 @@
 - 测试：`pnpm test` → 当前 **111 项全过**（13 个测试文件）
 - 类型检查：`pnpm typecheck`（web + server）
 - 构建：`pnpm build`
+- 可复现性（2026-12-24 实测）：从 `main` 做全新克隆（不带 `.env`、不额外拷模型）→ `pnpm install --frozen-lockfile` → `pnpm test` 111 过 / 0 fail / 0 skip；`pnpm typecheck`、`pnpm build` 全过；`pnpm --filter server eval:rag` 复现 Recall@3 100%、Recall@1 96.9%、MRR 0.979；`node tools/mcp-demo.mjs` 5 工具与 9/9 判定通过；OCR 实测 275 字 / 置信度 90 / 约 1.2 秒
 - 端到端：`pnpm dev` 后打开 `http://localhost:5173/advisor`，问「我是大二本科生，家里务农，家庭年收入 3 万，能申请助学金吗」
 - 静态版发布：`pnpm --filter server exec tsx scripts/export-static-data.mjs` → `pnpm --filter web run build:pages` → `node tools/deploy-pages.mjs`
 
@@ -51,7 +53,7 @@
 
 | 事项 | 状态 |
 | --- | --- |
-| 技术文档回填最终提交与分支、PDF 重建校验 | ✅ 功能基线 `0594fbc`（main 分支），PDF 30 页 |
+| 技术文档回填最终提交与分支、PDF 重建校验 | ✅ 功能基线 `cd20a05`（main 分支），PDF 30 页 |
 | 进度文档与 README 一致性 | ✅ 111 测试 / 29 端点 / 13 测试文件；模型/语言包随仓库提交，离线可跑 |
 | GitHub Pages 静态版 v2 发布与线上验证 | ✅ `gh-pages` 部署 `6dd0711`，三页面 DOM 验证通过 |
 | D12 演示视频（5–8 分钟 1080p 普通话） | ⏭️ 用户决定跳过，未录制（脚本保留在 `docs/video-script.md`；README 材料表保留待补状态） |
