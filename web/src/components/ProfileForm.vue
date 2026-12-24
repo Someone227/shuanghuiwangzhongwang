@@ -63,15 +63,15 @@ function isOptionalField(field: ProfileField): boolean {
 
 <template>
   <div class="space-y-5">
-    <div class="flex items-center justify-between rounded-xl border border-line bg-surface px-4 py-3">
+    <div class="paper-card flex items-center justify-between px-4 py-3">
       <div>
-        <p class="text-sm font-medium text-ink-2">你的情况</p>
+        <p class="font-serif text-sm font-semibold text-ink-2">你的情况</p>
         <p class="mt-0.5 text-xs text-faint">
           只填这一份政策真正用得到的字段，不知道的可以留空 —— 留空只会标为「待补充」，不会算成「不符合」
         </p>
       </div>
       <div class="shrink-0 text-right">
-        <p class="text-lg font-semibold tabular-nums text-brand-600">{{ filled }}<span class="text-sm text-faint">/{{ total }}</span></p>
+        <p class="numeral text-lg font-semibold text-brand-600">{{ filled }}<span class="text-sm text-faint">/{{ total }}</span></p>
         <p class="text-xs text-faint">已填写</p>
       </div>
     </div>
@@ -79,7 +79,7 @@ function isOptionalField(field: ProfileField): boolean {
     <fieldset v-for="group in groups" :key="group.key" class="rounded-xl border border-line bg-surface">
       <legend class="sr-only">{{ group.title }}</legend>
       <div class="border-b border-line-sub px-4 py-3">
-        <h3 class="text-sm font-semibold text-ink">{{ group.title }}</h3>
+        <h3 class="font-serif text-sm font-semibold text-ink">{{ group.title }}</h3>
         <p class="mt-0.5 text-xs text-faint">{{ group.hint }}</p>
       </div>
 

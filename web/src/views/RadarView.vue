@@ -344,20 +344,16 @@ watch(answers, saveDraft, { deep: true });
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-6xl px-4 pb-16 pt-10 sm:px-6">
-    <div class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-xs text-muted">
-      <span class="h-1.5 w-1.5 rounded-full bg-brand-600" />
-      政策雷达 · 一次画像，32 份政策分层
-    </div>
-
-    <h1 class="mt-4 text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-      先说说你自己，<span class="text-brand-600">再看你能申哪些</span>
-    </h1>
-    <p class="mt-3 max-w-3xl text-sm leading-relaxed text-ink-2">
-      32 份政策里一共有 333 个表单字段、285 种不同写法，一份份填是不现实的 ——
-      这里只问 26 项共性信息，用规则表把它们映射到每份政策自己的字段上，得出「初筛适合 / 差几项 / 信息不够 / 不符」。
-      没填的信息不会算成「不符合」，只会标「待补充」。
-    </p>
+  <div class="mx-auto w-full max-w-6xl px-4 pt-12 pb-16 sm:px-6">
+    <header class="page-head max-w-3xl">
+      <p class="page-kicker">政策雷达 · 一次画像，32 份政策分层</p>
+      <h1 class="page-title">先说说你自己，<span class="text-brand-600">再看你能申哪些</span></h1>
+      <p class="page-lead">
+        32 份政策里一共有 332 个表单字段、285 种不同写法，一份份填是不现实的 ——
+        这里只问 26 项共性信息，用规则表把它们映射到每份政策自己的字段上，得出「初筛适合 / 差几项 / 信息不够 / 不符」。
+        没填的信息不会算成「不符合」，只会标「待补充」。
+      </p>
+    </header>
 
     <div v-if="loading" class="mt-8 grid gap-4 lg:grid-cols-[380px_1fr]" role="status" aria-live="polite">
       <span class="sr-only">正在加载政策雷达数据…</span>
@@ -381,9 +377,10 @@ watch(answers, saveDraft, { deep: true });
 
     <div v-else class="mt-8 grid gap-6 lg:grid-cols-[380px_1fr] lg:items-start">
       <!-- 左：画像表单 -->
-      <section class="rounded-2xl border border-line bg-surface p-5 lg:sticky lg:top-20">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-ink">你的画像</h2>
+      <section class="paper-card p-5 lg:sticky lg:top-20">
+        <p class="eyebrow">画像输入</p>
+        <div class="mt-3 flex items-center justify-between">
+          <h2 class="font-serif text-base font-semibold text-ink">你的画像</h2>
           <span class="text-xs tabular-nums text-faint">{{ filledCount }} / {{ slots.length }} 项</span>
         </div>
         <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-3">
@@ -517,7 +514,7 @@ watch(answers, saveDraft, { deep: true });
           </p>
           <button
             type="button"
-            class="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-on-brand transition hover:bg-brand-700"
+            class="btn-primary mt-5"
             @click="fillDemo"
           >
             <AppIcon name="sparkles" :size="14" />
@@ -531,10 +528,10 @@ watch(answers, saveDraft, { deep: true });
             <div
               v-for="status in (['eligible', 'near', 'incomplete', 'ineligible'] as RadarStatus[])"
               :key="status"
-              class="rounded-2xl border bg-surface px-4 py-3"
-              :class="activeTab === status ? 'border-brand-500 ring-1 ring-brand-200' : 'border-line'"
+              class="paper-card px-4 py-3.5 transition"
+              :class="activeTab === status ? 'border-brand-500 ring-1 ring-brand-200' : ''"
             >
-              <dd class="text-2xl font-bold tabular-nums" :class="status === 'ineligible' ? 'text-faint' : 'text-ink'">
+              <dd class="numeral text-2xl font-bold" :class="status === 'ineligible' ? 'text-faint' : 'text-ink'">
                 {{ tabCounts[status] ?? 0 }}
               </dd>
               <dt class="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
@@ -545,7 +542,7 @@ watch(answers, saveDraft, { deep: true });
           </dl>
 
           <!-- 分层分布：一条 100% 堆叠条，点色段直接筛选 -->
-          <div class="rounded-2xl border border-line bg-surface px-4 py-3">
+          <div class="paper-card px-4 py-3.5">
             <div class="flex items-center justify-between gap-2">
               <p class="text-xs font-medium text-ink">全部分层占比</p>
               <p class="text-[11px] text-faint">点色段筛选</p>
@@ -606,7 +603,7 @@ watch(answers, saveDraft, { deep: true });
           </div>
 
           <!-- 按类别看分层：每类一条 100% 堆叠条，看不同类别分别卡在哪一层 -->
-          <div v-if="categoryBars.length" class="rounded-2xl border border-line bg-surface px-4 py-3">
+          <div v-if="categoryBars.length" class="paper-card px-4 py-3.5">
             <div class="flex items-center justify-between gap-2">
               <p class="text-xs font-medium text-ink">按政策类别看分层</p>
               <p class="text-[11px] text-faint">{{ categoryBars.length }} 类 · 右侧数字为该类政策数</p>
@@ -638,7 +635,7 @@ watch(answers, saveDraft, { deep: true });
               v-for="(item, index) in filteredItems"
               :key="item.policyId"
               :style="{ '--i': Math.min(index, 8) }"
-              class="stagger-item rounded-2xl border border-line bg-surface p-4 transition hover:border-line-2"
+              class="feature-card stagger-item p-4"
             >
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0">
@@ -650,12 +647,12 @@ watch(answers, saveDraft, { deep: true });
                       {{ tag }}
                     </span>
                   </div>
-                  <h3 class="mt-2 text-sm font-semibold leading-snug text-ink">{{ item.title }}</h3>
+                  <h3 class="mt-2 font-serif text-[0.95rem] font-semibold leading-snug text-ink">{{ item.title }}</h3>
                   <p class="mt-1 text-xs leading-relaxed text-muted">{{ itemReason(item) }}</p>
                 </div>
                 <RouterLink
                   :to="`/match/${item.policyId}`"
-                  class="shrink-0 rounded-lg border border-line px-3 py-1.5 text-xs text-ink-2 transition hover:border-brand-400 hover:text-brand-700"
+                  class="btn-secondary shrink-0 !px-3 !py-1.5 !text-xs"
                 >
                   {{ item.status === 'eligible' ? '去核对材料' : '补充判定' }} →
                 </RouterLink>

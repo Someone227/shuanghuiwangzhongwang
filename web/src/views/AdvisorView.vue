@@ -226,17 +226,12 @@ onBeforeUnmount(stop);
 </script>
 
 <template>
-  <div class="mx-auto flex max-w-4xl flex-col px-4 py-6 sm:px-6">
-    <header class="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <div class="flex min-w-0 items-start gap-3">
-        <span
-          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-brand-500 text-on-brand shadow-sm dark:from-brand-500 dark:to-brand-600"
-        >
-          <AppIcon name="sparkles" :size="18" />
-        </span>
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-xl font-semibold tracking-tight">AI 政策顾问</h1>
+  <div class="mx-auto flex max-w-4xl flex-col px-4 py-8 sm:px-6">
+    <header class="page-head mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div class="min-w-0">
+        <p class="page-kicker">运行期 AI · 查证与追问</p>
+        <div class="mt-1 flex flex-wrap items-center gap-2">
+          <h1 class="page-title">AI 政策顾问</h1>
             <span
               v-if="isStaticMode"
               class="inline-flex items-center gap-1 rounded-full border border-brand-200 bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-700 dark:border-brand-900/60 dark:bg-brand-950/30 dark:text-brand-300"
@@ -245,15 +240,14 @@ onBeforeUnmount(stop);
               真实运行回放
             </span>
           </div>
-          <p class="mt-1 text-sm text-muted">
-            AI 负责听懂你的情况并追问；<span class="font-medium text-ink-2">能不能申，永远由确定性引擎算</span>，每条结论都能回到原文。
-          </p>
-        </div>
+        <p class="page-lead max-w-2xl">
+          AI 负责听懂你的情况并追问；<span class="font-medium text-ink-2">能不能申，永远由确定性引擎算</span>，每条结论都能回到原文。
+        </p>
       </div>
       <button
         v-if="turns.length > 0 && !isStaticMode"
         type="button"
-        class="shrink-0 rounded-full border border-line bg-surface px-3 py-1.5 text-xs text-muted transition hover:border-rose-200 hover:text-rose-600"
+        class="shrink-0 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs text-muted transition hover:border-rose-200 hover:text-rose-600"
         @click="clearAll"
       >
         清空对话
@@ -274,7 +268,7 @@ onBeforeUnmount(stop);
 
     <div
       ref="scroller"
-      class="min-h-[24rem] flex-1 space-y-4 overflow-y-auto rounded-2xl border border-line bg-surface-2/50 p-4"
+      class="paper-card min-h-[24rem] flex-1 space-y-5 overflow-y-auto p-5"
     >
       <div v-if="turns.length === 0" class="py-10 text-center">
         <span
@@ -300,14 +294,14 @@ onBeforeUnmount(stop);
 
       <template v-for="turn in turns" :key="turn.id">
         <div v-if="turn.role === 'user'" class="flex justify-end">
-          <div class="anim-pop max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-brand-600 px-4 py-2.5 text-sm text-on-brand shadow-sm">
+          <div class="anim-pop max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-[#264b77] px-4 py-2.5 text-sm text-[#fbf6ea] shadow-sm">
             {{ turn.content }}
           </div>
         </div>
 
         <div v-else class="flex items-start gap-2">
           <span
-          class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-600 to-brand-500 text-on-brand shadow-sm dark:from-brand-500 dark:to-brand-600"
+          class="icon-tile mt-0.5 h-8 w-8 shrink-0 rounded-full"
           >
             <AppIcon name="sparkles" :size="13" />
           </span>
@@ -385,7 +379,7 @@ onBeforeUnmount(stop);
       </template>
     </div>
 
-    <div class="mt-3 flex items-end gap-2">
+    <div class="paper-card mt-3 flex items-end gap-2 p-2.5">
       <button
         v-if="supportsVoice && !isStaticMode"
         type="button"
@@ -406,7 +400,7 @@ onBeforeUnmount(stop);
         rows="2"
         :disabled="busy || isStaticMode"
         :placeholder="isStaticMode ? '在线演示版为真实回放；交互式提问请本地运行服务端版' : '例如：我是大二本科生，家里务农，年收入 3 万，能申请助学金吗？'"
-        class="min-h-[3rem] flex-1 resize-y rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand-400 focus:outline-none disabled:opacity-60"
+        class="min-h-[3rem] flex-1 resize-y rounded-lg border border-transparent bg-transparent px-3 py-2 text-sm text-ink placeholder:text-muted focus:outline-none disabled:opacity-60"
         @keydown="onKeydown"
       />
       <button v-if="busy" type="button" class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-sm text-ink-2 transition hover:border-rose-200 hover:text-rose-600" @click="stop">
@@ -417,7 +411,7 @@ onBeforeUnmount(stop);
         v-else
         type="button"
         :disabled="!canSend"
-        class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-brand-600 px-4 text-sm font-medium text-on-brand shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+        class="btn-primary h-10 shrink-0 px-4 disabled:cursor-not-allowed disabled:opacity-50"
         @click="send()"
       >
         <AppIcon name="send" :size="14" />

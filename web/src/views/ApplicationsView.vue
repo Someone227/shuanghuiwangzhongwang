@@ -279,10 +279,11 @@ onMounted(load);
   <div class="mx-auto max-w-6xl px-6 py-8">
     <RouterLink to="/policies" class="text-sm text-muted transition hover:text-brand-600">← 返回政策库</RouterLink>
 
-    <header class="mt-4 flex flex-wrap items-end justify-between gap-3">
+    <header class="page-head mt-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-ink">我的申请</h1>
-        <p class="mt-1.5 max-w-2xl text-sm text-muted">
+        <p class="page-kicker">办理台账 · 材料与时间节点</p>
+        <h1 class="page-title">我的申请</h1>
+        <p class="page-lead">
           判定出「能申」只是第一步。这里把政策原文里的材料清单和时间节点接过来，勾材料、盯截止、一步步推进到出结果。
         </p>
       </div>
@@ -295,9 +296,9 @@ onMounted(load);
     </header>
 
     <!-- 概览 -->
-    <section class="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-4">
-      <div v-for="item in stats" :key="item.label" class="bg-surface px-5 py-4">
-        <div class="font-mono text-2xl font-semibold tabular-nums" :class="item.tone ?? 'text-ink'">{{ item.value }}</div>
+    <section class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div v-for="item in stats" :key="item.label" class="paper-card px-5 py-4">
+        <div class="numeral text-2xl font-semibold" :class="item.tone ?? 'text-ink'">{{ item.value }}</div>
         <div class="mt-1 text-xs font-medium text-ink-2">{{ item.label }}</div>
         <div class="mt-0.5 truncate text-[11px] text-faint">{{ item.hint }}</div>
       </div>
@@ -307,7 +308,7 @@ onMounted(load);
 
     <!-- 筛选 -->
     <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex gap-1 rounded-xl border border-line bg-surface p-1">
+      <div class="paper-card flex gap-1 p-1">
         <button
           v-for="tab in [
             { key: 'all', label: '全部', count: applications.length },
@@ -326,7 +327,7 @@ onMounted(load);
       </div>
       <RouterLink
         to="/policies"
-        class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-on-brand transition hover:bg-brand-700"
+        class="btn-primary"
         >+ 从政策库加一份</RouterLink
       >
     </div>
@@ -350,7 +351,7 @@ onMounted(load);
       </p>
       <RouterLink
         to="/policies"
-        class="mt-5 inline-flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-medium text-on-brand shadow-sm transition hover:bg-brand-700"
+        class="btn-primary mt-5"
       >
         去选一份政策
         <AppIcon name="arrow-right" :size="15" />
@@ -359,7 +360,7 @@ onMounted(load);
 
     <!-- 列表 -->
     <ul v-else class="mt-6 space-y-4">
-      <li v-for="item in filtered" :key="item.id" class="overflow-hidden rounded-2xl border border-line bg-surface">
+      <li v-for="item in filtered" :key="item.id" class="paper-card overflow-hidden">
         <!-- 卡片头 -->
         <div class="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
           <div class="min-w-0 flex-1">
@@ -367,7 +368,7 @@ onMounted(load);
               <RouterLink
                 :to="'/match/' + item.policyId"
                 :title="item.policyTitle"
-                class="min-w-0 truncate text-base font-semibold text-ink transition hover:text-brand-600"
+                class="min-w-0 truncate font-serif text-base font-semibold text-ink transition hover:text-brand-600"
                 >{{ item.policyTitle }}</RouterLink
               >
               <span class="shrink-0 rounded-full border px-2 py-0.5 text-xs" :class="STAGE_TONE[item.stage]">
@@ -387,7 +388,7 @@ onMounted(load);
           </div>
           <button
             type="button"
-            class="shrink-0 rounded-lg border border-line-2 px-3 py-1.5 text-xs text-ink-2 transition hover:bg-surface-2"
+            class="btn-secondary shrink-0 !px-3 !py-1.5 !text-xs"
             @click="toggleExpand(item)"
           >
             {{ expandedId === item.id ? '收起' : '展开办理' }}
@@ -432,7 +433,7 @@ onMounted(load);
               v-if="primaryAction(item)"
               type="button"
               :disabled="busyId === item.id"
-              class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-on-brand transition hover:bg-brand-700 disabled:opacity-60"
+              class="btn-primary !py-2 disabled:opacity-60"
               @click="advance(item)"
             >
               {{ primaryAction(item)!.label }}
@@ -476,8 +477,8 @@ onMounted(load);
 
           <div class="mt-4 grid gap-4 lg:grid-cols-2">
             <!-- 材料清单 -->
-            <section class="rounded-xl border border-line bg-surface p-4">
-              <h3 class="text-sm font-semibold text-ink">材料清单</h3>
+            <section class="paper-card p-4">
+              <h3 class="font-serif text-sm font-semibold text-ink">材料清单</h3>
               <ul v-if="item.materials.length" class="mt-2.5 space-y-1.5">
                 <li v-for="(material, index) in item.materials" :key="material.name + index">
                   <label class="flex cursor-pointer items-start gap-2 text-sm">
@@ -499,8 +500,8 @@ onMounted(load);
             </section>
 
             <!-- 时间节点 + 截止日期 -->
-            <section class="rounded-xl border border-line bg-surface p-4">
-              <h3 class="text-sm font-semibold text-ink">时间节点</h3>
+            <section class="paper-card p-4">
+              <h3 class="font-serif text-sm font-semibold text-ink">时间节点</h3>
               <ul v-if="item.steps.length" class="mt-2.5 space-y-1.5">
                 <li v-for="(step, index) in item.steps" :key="step.label + index">
                   <label class="flex cursor-pointer items-start gap-2 text-sm">
@@ -568,7 +569,7 @@ onMounted(load);
       </li>
     </ul>
 
-    <div v-if="!loading && filter !== 'all' && filtered.length === 0 && applications.length > 0" class="mt-6 rounded-2xl border border-dashed border-line-2 bg-surface p-8 text-center">
+    <div v-if="!loading && filter !== 'all' && filtered.length === 0 && applications.length > 0" class="paper-card mt-6 border-dashed p-8 text-center">
       <span class="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-faint">
         <AppIcon name="search" :size="18" />
       </span>

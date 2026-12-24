@@ -111,7 +111,7 @@ watch(policyId, (id) => void load(id), { immediate: true });
 
     <template v-else-if="policy && detail">
       <!-- 概览 -->
-      <header class="mt-4 rounded-2xl border border-line bg-surface p-6 sm:p-8">
+      <header class="paper-card mt-4 p-6 sm:p-8">
         <div class="flex flex-wrap items-center gap-2">
           <span class="rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-[11px] text-brand-700">
             {{ policy.level }}
@@ -136,7 +136,7 @@ watch(policyId, (id) => void load(id), { immediate: true });
           </span>
         </div>
 
-        <h1 class="mt-4 text-2xl leading-snug font-bold text-ink sm:text-3xl">{{ policy.title }}</h1>
+        <h1 class="mt-4 font-serif text-2xl leading-snug font-bold text-ink sm:text-3xl">{{ policy.title }}</h1>
 
         <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
           <span>发布单位：{{ policy.issuer }}</span>
@@ -155,19 +155,19 @@ watch(policyId, (id) => void load(id), { immediate: true });
         <dl class="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-5 sm:grid-cols-4">
           <div>
             <dt class="text-[11px] text-faint">判定条件</dt>
-            <dd class="mt-1 font-mono text-2xl font-semibold text-ink">{{ detail.stats.conditions }}</dd>
+            <dd class="numeral mt-1 text-2xl font-semibold text-ink">{{ detail.stats.conditions }}</dd>
           </div>
           <div>
             <dt class="text-[11px] text-faint">需填写字段</dt>
-            <dd class="mt-1 font-mono text-2xl font-semibold text-ink">{{ detail.stats.fields }}</dd>
+            <dd class="numeral mt-1 text-2xl font-semibold text-ink">{{ detail.stats.fields }}</dd>
           </div>
           <div>
             <dt class="text-[11px] text-faint">申请材料</dt>
-            <dd class="mt-1 font-mono text-2xl font-semibold text-ink">{{ detail.stats.materials }}</dd>
+            <dd class="numeral mt-1 text-2xl font-semibold text-ink">{{ detail.stats.materials }}</dd>
           </div>
           <div>
             <dt class="text-[11px] text-faint">时间节点</dt>
-            <dd class="mt-1 font-mono text-2xl font-semibold text-ink">{{ detail.stats.deadlines }}</dd>
+            <dd class="numeral mt-1 text-2xl font-semibold text-ink">{{ detail.stats.deadlines }}</dd>
           </div>
         </dl>
 
@@ -184,13 +184,13 @@ watch(policyId, (id) => void load(id), { immediate: true });
         <div class="mt-6 flex flex-wrap items-center gap-3">
           <RouterLink
             :to="`/match/${policy.id}`"
-            class="inline-flex items-center rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-medium text-on-brand transition hover:bg-brand-700"
+            class="btn-primary"
           >
             开始匹配：看看我够不够格 →
           </RouterLink>
           <a
             href="#conditions"
-            class="inline-flex items-center rounded-lg border border-line-2 px-4 py-2.5 text-sm text-ink-2 transition hover:border-brand-300 hover:text-brand-700"
+            class="btn-secondary"
           >
             先读判定条件
           </a>
@@ -218,7 +218,7 @@ watch(policyId, (id) => void load(id), { immediate: true });
           <!-- 判定条件 -->
           <section id="conditions" class="scroll-mt-24">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 class="text-lg font-semibold text-ink">判定条件</h2>
+              <h2 class="font-serif text-lg font-semibold text-ink">判定条件</h2>
               <p class="text-xs text-muted">
                 共 {{ detail.stats.groups }} 个条件组 ·
                 {{ detail.stats.requiredConditions }} 条硬性条件
@@ -235,9 +235,9 @@ watch(policyId, (id) => void load(id), { immediate: true });
                 <li
                   v-for="channel in detail.channelViews"
                   :key="channel.id"
-                  class="rounded-xl border border-line bg-surface p-3.5"
+                  class="paper-card p-3.5"
                 >
-                  <p class="text-sm font-semibold text-ink">{{ channel.name }}</p>
+                  <p class="font-serif text-sm font-semibold text-ink">{{ channel.name }}</p>
                   <p v-if="channel.description" class="mt-1 text-xs leading-relaxed text-muted">
                     {{ channel.description }}
                   </p>
@@ -255,10 +255,10 @@ watch(policyId, (id) => void load(id), { immediate: true });
               <article
                 v-for="group in detail.groupViews"
                 :key="group.id"
-                class="rounded-2xl border border-line bg-surface p-5"
+                class="paper-card p-5"
               >
                 <div class="flex flex-wrap items-center gap-2">
-                  <h3 class="text-base font-semibold text-ink">{{ group.name }}</h3>
+                  <h3 class="font-serif text-base font-semibold text-ink">{{ group.name }}</h3>
                   <span
                     v-if="channelByGroup.get(group.id)"
                     class="rounded-full border border-brand-200 bg-brand-50 px-2 py-0.5 text-[11px] text-brand-700"
@@ -331,7 +331,7 @@ watch(policyId, (id) => void load(id), { immediate: true });
           <!-- 材料清单 -->
           <section id="materials" class="scroll-mt-24">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 class="text-lg font-semibold text-ink">申请材料</h2>
+              <h2 class="font-serif text-lg font-semibold text-ink">申请材料</h2>
               <p class="text-xs text-muted">
                 共 {{ detail.stats.materials }} 份，其中必需 {{ detail.stats.requiredMaterials }} 份
               </p>
@@ -377,7 +377,7 @@ watch(policyId, (id) => void load(id), { immediate: true });
           <!-- 时间节点 -->
           <section id="deadlines" class="scroll-mt-24">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 class="text-lg font-semibold text-ink">时间节点</h2>
+              <h2 class="font-serif text-lg font-semibold text-ink">时间节点</h2>
               <p class="text-xs text-muted">共 {{ detail.stats.deadlines }} 个</p>
             </div>
 
@@ -412,7 +412,7 @@ watch(policyId, (id) => void load(id), { immediate: true });
           <!-- 原文 -->
           <section id="text" class="scroll-mt-24">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 class="text-lg font-semibold text-ink">政策原文</h2>
+              <h2 class="font-serif text-lg font-semibold text-ink">政策原文</h2>
               <p class="text-xs text-muted">
                 共 {{ detail.stats.sections }} 段 · {{ detail.stats.chars.toLocaleString('zh-CN') }} 字
               </p>
@@ -441,14 +441,14 @@ watch(policyId, (id) => void load(id), { immediate: true });
 
           <!-- 同类政策 -->
           <section id="related" class="scroll-mt-24">
-            <h2 class="text-lg font-semibold text-ink">读完这份，还可以看看</h2>
+            <h2 class="font-serif text-lg font-semibold text-ink">读完这份，还可以看看</h2>
             <p class="mt-1 text-xs text-muted">按类别、材料清单重合度与年份接近程度挑选</p>
 
             <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <article
                 v-for="item in related"
                 :key="item.id"
-                class="flex flex-col rounded-2xl border border-line bg-surface p-4"
+                class="feature-card flex flex-col p-4"
               >
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="rounded-full border border-line bg-surface-2 px-2 py-0.5 text-[10px] text-muted">
@@ -458,7 +458,7 @@ watch(policyId, (id) => void load(id), { immediate: true });
                 </div>
                 <RouterLink
                   :to="`/policies/${item.id}`"
-                  class="mt-2 line-clamp-2 text-sm font-medium text-ink transition hover:text-brand-600"
+                  class="mt-2 line-clamp-2 font-serif text-sm font-medium text-ink transition hover:text-brand-600"
                 >
                   {{ item.title }}
                 </RouterLink>

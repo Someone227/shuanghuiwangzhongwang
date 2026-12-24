@@ -178,12 +178,10 @@ onMounted(load);
 
 <template>
   <div class="mx-auto max-w-6xl px-6 py-12">
-    <header class="max-w-3xl">
-      <span class="inline-flex items-center rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">
-        政策库 · 已收录 {{ policies.length || 32 }} 份国家级政策
-      </span>
-      <h1 class="mt-4 text-3xl font-bold tracking-tight text-ink">选一份政策，看看自己够不够格</h1>
-      <p class="mt-3 text-sm leading-relaxed text-ink-2">
+    <header class="page-head max-w-3xl">
+      <p class="page-kicker">政策库 · 已收录 {{ policies.length || 32 }} 份国家级政策</p>
+      <h1 class="page-title">选一份政策，看看自己够不够格</h1>
+      <p class="page-lead">
         每份政策都已经拆成「可判定的条件树」并经过人工复核：原文段落、字段、硬性条件、材料清单全部结构化。
         你只需填自己的情况，逐条判定和原文出处立刻可见。
       </p>
@@ -210,31 +208,32 @@ onMounted(load);
 
     <template v-else>
       <!-- 政策库一览：四个数字 + 分类分布 -->
-      <section class="mt-8 rounded-2xl border border-line bg-surface p-5 shadow-sm">
+      <section class="paper-card mt-10 p-6">
         <div class="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 class="text-sm font-semibold text-ink">政策库一览</h2>
+            <p class="eyebrow">数据存证</p>
+            <h2 class="mt-2 font-serif text-lg font-semibold text-ink">政策库一览</h2>
             <p class="mt-0.5 text-xs text-muted">全部数据来自逐条结构化与人工复核 · 点击分类可筛选</p>
           </div>
-          <p class="text-[11px] text-faint">共 {{ policies.length }} 份政策</p>
+          <p class="numeral text-[11px] text-faint">共 {{ policies.length }} 份政策</p>
         </div>
 
-        <dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div class="rounded-xl bg-surface-2 px-3 py-3">
+        <dl class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div class="rounded-xl border border-line-sub bg-surface-2 px-4 py-3.5">
             <dt class="text-xs text-muted">份国家级政策</dt>
-            <dd class="mt-1 text-2xl font-bold tabular-nums text-ink">{{ totals.policies }}</dd>
+            <dd class="numeral mt-1 text-2xl font-bold text-ink">{{ totals.policies }}</dd>
           </div>
-          <div class="rounded-xl bg-surface-2 px-3 py-3">
+          <div class="rounded-xl border border-line-sub bg-surface-2 px-4 py-3.5">
             <dt class="text-xs text-muted">条可判定条件</dt>
-            <dd class="mt-1 text-2xl font-bold tabular-nums text-ink">{{ totals.conditions }}</dd>
+            <dd class="numeral mt-1 text-2xl font-bold text-ink">{{ totals.conditions }}</dd>
           </div>
-          <div class="rounded-xl bg-surface-2 px-3 py-3">
+          <div class="rounded-xl border border-line-sub bg-surface-2 px-4 py-3.5">
             <dt class="text-xs text-muted">个条件字段</dt>
-            <dd class="mt-1 text-2xl font-bold tabular-nums text-ink">{{ totals.fields }}</dd>
+            <dd class="numeral mt-1 text-2xl font-bold text-ink">{{ totals.fields }}</dd>
           </div>
-          <div class="rounded-xl bg-surface-2 px-3 py-3">
+          <div class="rounded-xl border border-line-sub bg-surface-2 px-4 py-3.5">
             <dt class="text-xs text-muted">份申请材料</dt>
-            <dd class="mt-1 text-2xl font-bold tabular-nums text-ink">{{ totals.materials }}</dd>
+            <dd class="numeral mt-1 text-2xl font-bold text-ink">{{ totals.materials }}</dd>
           </div>
         </dl>
 
@@ -277,7 +276,7 @@ onMounted(load);
         </div>
       </section>
 
-      <div class="mt-4 flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div class="paper-card mt-4 flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex flex-wrap gap-2">
           <button
             v-for="c in categories"
@@ -333,14 +332,14 @@ onMounted(load);
           v-for="(policy, index) in paged"
           :key="policy.id"
           :style="{ '--i': index }"
-          class="stagger-item group flex flex-col rounded-2xl border border-line bg-surface p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md"
+          class="feature-card stagger-item group flex flex-col p-5"
         >
           <div class="flex flex-wrap items-center gap-2">
             <span
               class="rounded-full border px-2.5 py-0.5 text-xs font-medium"
               :class="
                 policy.level === '国家级'
-                  ? 'border-brand-200 bg-brand-50 text-brand-700'
+                  ? 'border-gold-300 bg-gold-50 text-gold-800'
                   : 'border-line bg-surface-2 text-ink-2'
               "
               >{{ policy.level }}</span
@@ -353,7 +352,7 @@ onMounted(load);
             >
           </div>
 
-          <h2 class="mt-3 text-base font-semibold leading-snug text-ink">
+          <h2 class="mt-3 font-serif text-base font-semibold leading-snug text-ink">
             <RouterLink :to="`/policies/${policy.id}`" class="transition hover:text-brand-600">
               {{ policy.title }}
             </RouterLink>
@@ -390,7 +389,7 @@ onMounted(load);
 
           <RouterLink
             :to="`/match/${policy.id}`"
-            class="mt-auto inline-flex items-center justify-center rounded-lg border border-brand-300 bg-brand-50 px-4 py-2 text-sm font-medium text-brand-700 transition group-hover:border-brand-600 group-hover:bg-brand-600 group-hover:text-on-brand"
+            class="mt-auto inline-flex items-center justify-center rounded-lg border border-brand-300 bg-brand-50 px-4 py-2 text-sm font-medium text-brand-700 transition group-hover:border-brand-600 group-hover:bg-brand-600 group-hover:text-on-brand dark:group-hover:text-brand-950"
           >
             开始匹配 →
           </RouterLink>

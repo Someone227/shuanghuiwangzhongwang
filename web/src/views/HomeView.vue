@@ -129,10 +129,10 @@ onMounted(async () => {
 });
 
 const statItems = [
-  { label: '份国家级政策', key: 'policies' as const },
-  { label: '条可判定条件', key: 'conditions' as const },
-  { label: '个表单字段 · 已归并为 26 项画像', key: 'fields' as const },
-  { label: '份申请材料', key: 'materials' as const },
+  { label: '份国家级政策', hint: '原文逐字存档', key: 'policies' as const },
+  { label: '条可判定条件', hint: '人工逐条复核', key: 'conditions' as const },
+  { label: '个表单字段', hint: '归并为 26 项共性画像', key: 'fields' as const },
+  { label: '份申请材料', hint: '对齐全年申报节点', key: 'materials' as const },
 ];
 
 /** 首页预览用的静态判定结果（只作示意，不参与真实判定） */
@@ -143,162 +143,205 @@ const previewSegments = [
 </script>
 
 <template>
-  <div class="mx-auto max-w-6xl px-6 py-16">
-    <div class="grid items-center gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-      <div class="max-w-4xl">
-      <span
-        class="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700"
-      >
-        <AppIcon name="sparkles" :size="13" />
-        已收录 {{ totals?.policies ?? 32 }} 份国家级政策 · 逐条判定 + 原文回溯
-      </span>
+  <div class="pb-4">
+    <!-- 首屏：左侧编辑级标题，右侧判定意见书预览 -->
+    <section class="relative isolate overflow-hidden">
+      <div class="hero-wash" aria-hidden="true" />
+      <div class="hero-rings" aria-hidden="true" />
+      <div class="relative mx-auto max-w-6xl px-6 pt-16 pb-14 lg:pt-24 lg:pb-20">
+        <div class="grid items-center gap-14 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)]">
+          <div class="max-w-3xl">
+            <span class="eyebrow">国家级学生资助政策 · 智能资格匹配</span>
+            <h1 class="mt-6 font-serif text-[2.35rem] leading-[1.2] font-bold tracking-[0.005em] text-ink sm:text-[3rem] lg:text-[3rem]">
+              填一次自己的情况，
+              <br />
+              <span class="relative inline-block text-brand-600">
+                30 秒
+                <span class="absolute -bottom-1 left-0 h-[3px] w-full rounded-full bg-gradient-to-r from-gold-500/80 via-gold-400/60 to-transparent" aria-hidden="true" />
+              </span>
+              知道自己能申什么。
+            </h1>
+            <p class="mt-6 max-w-2xl text-[15px] leading-[1.95] text-ink-2">
+              奖助学金、专项补贴、保研推免、基层就业 —— 政策文件动辄上万字，条件散落在正文、附件和脚注里。
+              {{ totals?.policies ?? 32 }} 份国家级政策的原文已经逐条拆成可判定的条件，
+              <strong class="font-semibold text-ink">你只需要回答一次「我是谁」</strong>
+              ，剩下的交给规则引擎。
+            </p>
 
-      <h1
-        class="mt-6 border-l-[3px] border-accent pl-5 text-4xl leading-[1.24] font-bold tracking-tight text-ink sm:text-[2.6rem]"
-      >
-        填一次自己的情况，
-        <span class="whitespace-nowrap text-brand-500">30 秒</span>
-        知道自己能申什么。
-      </h1>
-
-      <p class="mt-5 text-base leading-relaxed text-ink-2">
-        奖助学金、专项补贴、保研推免、基层就业 —— 政策文件动辄上万字，条件散落在正文、附件和脚注里。
-        {{ totals?.policies ?? 32 }} 份国家级政策的原文我们已经逐条拆成可判定的条件，
-        <strong class="font-semibold text-ink">你只需要回答一次「我是谁」</strong>，剩下的交给规则引擎。
-      </p>
-
-      <div class="mt-8 flex flex-wrap gap-3">
-        <RouterLink
-          to="/policies"
-          class="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-6 py-3 text-sm font-medium text-on-brand shadow-sm transition hover:bg-brand-700"
-        >
-          开始匹配
-          <AppIcon name="arrow-right" :size="16" />
-        </RouterLink>
-        <RouterLink
-          to="/radar"
-          class="inline-flex items-center gap-2 rounded-lg border border-brand-300 bg-brand-50 px-6 py-3 text-sm font-medium text-brand-700 transition hover:border-brand-400 hover:bg-brand-100"
-        >
-          <AppIcon name="radar" :size="16" />
-          政策雷达
-        </RouterLink>
-        <RouterLink
-          to="/calendar"
-          class="inline-flex items-center gap-2 rounded-lg border border-line-2 bg-surface px-6 py-3 text-sm font-medium text-ink-2 transition hover:border-brand-400 hover:text-brand-700"
-        >
-          <AppIcon name="calendar" :size="16" />
-          看全年申报日历
-        </RouterLink>
-      </div>
-
-      <p class="mt-3 text-xs text-faint">无需注册、无需 API Key，打开就能用。</p>
-    </div>
-
-      <!-- 首屏视觉锚点：一张真实产品的判定结果预览（静态示意） -->
-      <aside class="relative isolate" aria-label="判定结果预览示例">
-        <div
-          class="absolute -inset-3 -z-10 rounded-[2rem] bg-gradient-to-br from-brand-100/70 via-brand-50/40 to-transparent dark:from-brand-900/40 dark:via-brand-950/20"
-          aria-hidden="true"
-        />
-        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <p class="text-[11px] font-medium tracking-wider text-emerald-800/70">判定结论 · 示例</p>
-              <h2 class="mt-1 text-2xl font-bold text-emerald-900">大概率可以申</h2>
+            <div class="mt-8 flex flex-wrap items-center gap-3">
+              <RouterLink to="/policies" class="btn-primary px-6 py-3 text-sm">
+                开始匹配
+                <AppIcon name="arrow-right" :size="16" />
+              </RouterLink>
+              <RouterLink to="/radar" class="btn-secondary px-5 py-3 text-sm">
+                <AppIcon name="radar" :size="15" />
+                政策雷达
+              </RouterLink>
+              <RouterLink
+                to="/calendar"
+                class="inline-flex items-center gap-1.5 px-2 py-3 text-sm font-medium text-ink-2 transition hover:text-brand-700"
+              >
+                <AppIcon name="calendar" :size="15" />
+                看全年申报日历
+              </RouterLink>
             </div>
-            <span class="verdict-seal shrink-0 text-emerald-700">符合</span>
-          </div>
-          <p class="mt-3 text-sm leading-relaxed text-emerald-900/90">
-            5 项必满足条件里 4 项符合，还有 1 项待补充。
-          </p>
 
-          <div class="mt-4 flex items-center gap-4 rounded-xl bg-surface/75 p-3">
-            <VerdictRing
-              :segments="previewSegments"
-              center-value="80%"
-              center-label="符合率"
-              :size="88"
-              aria-label="示例：4 项符合，1 项待补充"
-            />
-            <div class="min-w-0">
-              <p class="truncate text-sm font-semibold text-ink">国家励志奖学金</p>
-              <p class="mt-1 text-xs text-muted">4 项符合 · 1 项待补充</p>
-              <p class="mt-1 text-[11px] text-faint">本地规则引擎逐条判定</p>
+            <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted">
+              <span class="inline-flex items-center gap-1.5">
+                <AppIcon name="check" :size="13" class="text-brand-600" />
+                无需注册
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <AppIcon name="check" :size="13" class="text-brand-600" />
+                无需 API Key
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <AppIcon name="check" :size="13" class="text-brand-600" />
+                每条结论可回溯原文
+              </span>
             </div>
           </div>
 
-          <ul class="mt-3 space-y-2 text-xs">
-            <li class="flex items-start gap-2 text-emerald-900/90">
-              <span class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-                <AppIcon name="check" :size="10" :stroke-width="2.4" />
+          <!-- 首屏视觉锚点：一张真实产品的判定结果预览（静态示意） -->
+          <aside class="relative isolate mx-auto w-full max-w-md lg:max-w-none" aria-label="判定结果预览示例">
+            <div class="preview-halo" aria-hidden="true" />
+            <div class="preview-sheet-back" aria-hidden="true" />
+            <div class="preview-sheet">
+              <span
+                class="pointer-events-none absolute top-0 right-2 -z-10 font-serif text-[8.5rem] leading-none text-gold-700/[0.09] select-none dark:text-gold-300/[0.07]"
+                aria-hidden="true"
+              >
+                申
               </span>
-              二年级以上全日制本科 · 已满足
-            </li>
-            <li class="flex items-start gap-2 text-emerald-900/90">
-              <span class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-                <AppIcon name="check" :size="10" :stroke-width="2.4" />
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="font-serif text-[11px] font-semibold tracking-[0.2em] text-gold-700">
+                    判定意见书 · 示例
+                  </p>
+                  <h2 class="mt-2 font-serif text-2xl font-bold text-ink">大概率可以申</h2>
+                  <p class="mt-2 text-xs text-muted">国家励志奖学金 · 5 项必满足条件逐条判定</p>
+                </div>
+                <span class="verdict-seal shrink-0 text-emerald-700">符合</span>
+              </div>
+
+              <div class="mt-5 flex items-center gap-4 rounded-xl border border-line-sub bg-surface-2/70 p-3.5">
+                <VerdictRing
+                  :segments="previewSegments"
+                  center-value="80%"
+                  center-label="符合率"
+                  :size="92"
+                  aria-label="示例：4 项符合，1 项待补充"
+                />
+                <div class="min-w-0 flex-1">
+                  <p class="font-serif text-base font-bold text-ink">国家励志奖学金</p>
+                  <p class="mt-1 text-xs text-muted">4 项符合 · 1 项待补充</p>
+                  <p class="mt-1 text-[11px] text-faint">本地规则引擎逐条判定</p>
+                </div>
+              </div>
+
+              <ul class="mt-4 space-y-2.5 text-xs">
+                <li class="flex items-start gap-2.5">
+                  <span class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                    <AppIcon name="check" :size="10" :stroke-width="2.4" />
+                  </span>
+                  <span class="flex-1 leading-relaxed text-ink-2">二年级以上全日制本科</span>
+                  <span class="shrink-0 font-serif text-[11px] text-emerald-700">已满足</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <span class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                    <AppIcon name="check" :size="10" :stroke-width="2.4" />
+                  </span>
+                  <span class="flex-1 leading-relaxed text-ink-2">家庭经济困难认定</span>
+                  <span class="shrink-0 font-serif text-[11px] text-emerald-700">已满足</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <span class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                    <AppIcon name="alert" :size="10" :stroke-width="2.4" />
+                  </span>
+                  <span class="flex-1 leading-relaxed text-ink-2">学业成绩排名前 30%</span>
+                  <span class="shrink-0 font-serif text-[11px] text-amber-700">待补充</span>
+                </li>
+              </ul>
+
+              <div class="mt-5 flex items-center justify-between gap-3 border-t border-line-sub pt-3 text-[10px] text-faint">
+                <span>逐条引用政策原文</span>
+                <span>示意预览 · 真实结果按填写情况计算</span>
+              </div>
+            </div>
+            <span class="preview-float hidden sm:inline-flex">
+              <span class="flex h-5 w-5 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                <AppIcon name="book" :size="11" />
               </span>
-              家庭经济困难认定 · 已满足
-            </li>
-            <li class="flex items-start gap-2 text-amber-900/90">
-              <span class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
-                <AppIcon name="alert" :size="10" :stroke-width="2.4" />
-              </span>
-              学业成绩排名前 30% · 待补充
-            </li>
-          </ul>
-          <p class="mt-3 text-[11px] text-emerald-900/60">示意预览 · 真实结果按你填写的情况逐条计算</p>
+              每条结论可回到原文
+            </span>
+          </aside>
         </div>
-      </aside>
-    </div>
-
-    <section v-if="totals" class="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-sm sm:grid-cols-4">
-      <div v-for="item in statItems" :key="item.key" class="bg-surface px-5 py-6">
-        <div class="font-mono text-3xl font-semibold tabular-nums text-ink">{{ display[item.key] }}</div>
-        <div class="mt-1 text-xs text-muted">{{ item.label }}</div>
       </div>
     </section>
 
-    <section class="mt-6 flex flex-wrap items-center gap-2">
-      <span class="mr-1 text-xs text-faint">覆盖场景</span>
-      <span
-        v-for="tag in sceneTags"
-        :key="tag"
-        class="rounded-full border border-line bg-surface px-3 py-1 text-xs text-ink-2"
-      >
-        {{ tag }}
-      </span>
+    <!-- 数据带 -->
+    <section v-if="totals" class="mx-auto max-w-6xl px-6">
+      <div class="stats-band grid grid-cols-2 lg:grid-cols-4">
+        <div v-for="(item, index) in statItems" :key="item.key" class="stat-cell">
+          <div class="stat-index">{{ String(index + 1).padStart(2, '0') }}</div>
+          <div class="stat-value">{{ display[item.key] }}</div>
+          <div class="stat-label">{{ item.label }}</div>
+          <div class="stat-hint">{{ item.hint }}</div>
+        </div>
+      </div>
     </section>
 
-    <section class="mt-16">
-      <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <!-- 覆盖场景 -->
+    <section class="mx-auto mt-8 max-w-6xl px-6">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-b border-line-sub pb-8">
+        <span class="mr-1 font-serif text-[11px] font-semibold tracking-[0.18em] text-gold-700">覆盖场景</span>
+        <span
+          v-for="tag in sceneTags"
+          :key="tag"
+          class="rounded-md border border-line bg-surface px-2.5 py-1 text-[11.5px] text-ink-2"
+        >
+          {{ tag }}
+        </span>
+      </div>
+    </section>
+
+    <!-- 国赛 AI 能力 -->
+    <section class="mx-auto mt-20 max-w-6xl px-6">
+      <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div class="max-w-2xl">
-          <h2 class="text-sm font-semibold tracking-wider text-faint uppercase">国赛新增 · 运行期 AI 能力</h2>
-          <p class="mt-2 text-sm leading-relaxed text-ink-2">
+          <span class="eyebrow">国赛新增 · 运行期 AI</span>
+          <h2 class="mt-4 font-serif text-3xl leading-tight font-bold text-ink sm:text-4xl">
+            AI 负责查证，引擎负责结论。
+          </h2>
+          <p class="mt-4 text-sm leading-relaxed text-ink-2">
             AI 不是外挂一个聊天框：Agent 编排 5 个工具，RAG 本地双路检索，OCR / 语音多模态输入，MCP 对外开放；资格结论始终由确定性引擎给出。
             <span class="text-faint">在线演示版里的顾问对话为 2026-12-24 真实运行录制回放。</span>
           </p>
         </div>
-        <RouterLink
-          to="/advisor"
-          class="inline-flex shrink-0 items-center gap-2 rounded-lg border border-brand-300 bg-brand-50 px-4 py-2 text-sm font-medium text-brand-700 transition hover:border-brand-400 hover:bg-brand-100"
-        >
+        <RouterLink to="/advisor" class="btn-secondary shrink-0 px-4 py-2.5 text-sm">
           <AppIcon name="sparkles" :size="15" />
           打开 AI 顾问
         </RouterLink>
       </div>
-      <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="mt-8 grid gap-4 sm:grid-cols-2">
         <article
-          v-for="cap in aiCapabilities"
+          v-for="(cap, index) in aiCapabilities"
           :key="cap.title"
-          class="rounded-2xl border border-line bg-surface p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md"
+          class="feature-card p-6"
+          :style="{ '--i': index }"
         >
-          <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
-            <AppIcon :name="cap.icon" :size="16" />
+          <div class="flex items-start justify-between gap-3">
+            <span class="icon-tile">
+              <AppIcon :name="cap.icon" :size="18" />
+            </span>
+            <span class="numeral text-xs text-gold-600/75">0{{ index + 1 }}</span>
           </div>
-          <h3 class="mt-3 text-sm font-semibold text-ink">{{ cap.title }}</h3>
-          <p class="mt-1.5 text-xs leading-relaxed text-ink-2">{{ cap.desc }}</p>
-          <RouterLink :to="cap.to" class="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline">
+          <h3 class="mt-5 font-serif text-lg font-bold text-ink">{{ cap.title }}</h3>
+          <p class="mt-2 text-sm leading-relaxed text-ink-2">{{ cap.desc }}</p>
+          <RouterLink
+            :to="cap.to"
+            class="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-brand-700 transition-all hover:gap-2"
+          >
             {{ cap.link }}
             <AppIcon name="arrow-right" :size="12" />
           </RouterLink>
@@ -306,82 +349,104 @@ const previewSegments = [
       </div>
     </section>
 
-    <section class="mt-16">
-      <h2 class="text-sm font-semibold tracking-wider text-faint uppercase">六步走完一条链路</h2>
-      <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <article
+    <!-- 六步链路 -->
+    <section class="mx-auto mt-20 max-w-6xl px-6">
+      <div class="flex items-end justify-between gap-4">
+        <div>
+          <span class="eyebrow">一条链路的六步</span>
+          <h2 class="mt-4 font-serif text-3xl leading-tight font-bold text-ink sm:text-4xl">
+            从原文入库，到结论有据。
+          </h2>
+        </div>
+        <span class="hidden font-serif text-[11px] tracking-[0.22em] text-faint sm:block">SIX STEPS</span>
+      </div>
+      <ol class="mt-8 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+        <li
           v-for="(step, index) in steps"
           :key="step.no"
+          class="stagger-item border-t border-line-2 pt-5"
           :style="{ '--i': index }"
-          class="stagger-item rounded-2xl border border-line bg-surface p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md"
         >
-          <div class="flex items-baseline gap-3">
-            <span class="font-mono text-xs font-semibold text-brand-500">{{ step.no }}</span>
-            <h3 class="text-base font-semibold text-ink">{{ step.title }}</h3>
+          <div class="flex items-baseline justify-between">
+            <span class="numeral text-sm font-semibold text-gold-700">{{ step.no }}</span>
+            <span class="h-1.5 w-1.5 rounded-full bg-gold-400/70" />
           </div>
+          <h3 class="mt-3 font-serif text-lg font-bold text-ink">{{ step.title }}</h3>
           <p class="mt-2 text-sm leading-relaxed text-ink-2">{{ step.desc }}</p>
-        </article>
-      </div>
+        </li>
+      </ol>
     </section>
 
-    <section class="mt-16 rounded-2xl border border-brand-200 bg-brand-50/60 p-6">
-      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div class="max-w-2xl">
-          <h2 class="text-base font-semibold text-ink">第一次来？先填一次个人情况</h2>
-          <p class="mt-2 text-sm leading-relaxed text-ink-2">
-            32 份政策里共有 {{ totals?.fields ?? 333 }} 个表单字段、285 种写法，一份份填不现实。政策雷达只问 26 项共性信息，
-            把这些字段映射到每份政策自己的写法上，一次给出「初筛适合 / 差几项 / 信息不够 / 不符」四层结论 ——
-            判定只说明「画像覆盖的硬性条件」，不代替学校或主管部门审核。
+    <!-- 双栏 CTA：政策雷达（深色） + 申报日历（纸面） -->
+    <section class="mx-auto mt-20 max-w-6xl px-6">
+      <div class="grid gap-4 lg:grid-cols-2">
+        <div class="ink-panel isolate overflow-hidden p-7 sm:p-9">
+          <span class="eyebrow eyebrow-light">第一次来？</span>
+          <h2 class="mt-4 font-serif text-2xl leading-snug font-bold text-white">
+            先填一次个人情况，<br />一次看 32 份政策。
+          </h2>
+          <p class="mt-4 text-sm leading-[1.9] text-white/65">
+            {{ totals?.policies ?? 32 }} 份政策里共有 {{ totals?.fields ?? 332 }} 个表单字段、285 种写法，一份份填不现实。政策雷达只问 26 项共性信息，把这些字段映射到每份政策自己的写法上，一次给出「初筛适合 / 差几项 / 信息不够 / 不符」四层结论 —— 判定只说明「画像覆盖的硬性条件」，不代替学校或主管部门审核。
           </p>
+          <RouterLink to="/radar" class="btn-light mt-7 px-5 py-2.5 text-sm">
+            <AppIcon name="radar" :size="15" />
+            打开政策雷达
+            <AppIcon name="arrow-right" :size="14" />
+          </RouterLink>
+          <span
+            class="pointer-events-none absolute -right-3 -bottom-8 -z-10 font-serif text-[11rem] leading-none text-white/[0.04] select-none"
+            aria-hidden="true"
+          >
+            查
+          </span>
         </div>
-        <RouterLink
-          to="/radar"
-          class="inline-flex shrink-0 items-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-medium text-on-brand transition hover:bg-brand-700"
-        >
-          <AppIcon name="radar" :size="15" />
-          打开政策雷达
-        </RouterLink>
-      </div>
-    </section>
-
-    <section class="mt-6 rounded-2xl border border-line bg-surface p-6">
-      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div class="max-w-2xl">
-          <h2 class="text-base font-semibold text-ink">判定之外，还差一问：什么时候申？</h2>
-          <p class="mt-2 text-sm leading-relaxed text-ink-2">
-            奖助学金不是全年都能申请。把 {{ totals?.policies ?? 32 }} 份政策里的时间节点按月份摊开，
-            一眼看到哪几个月该准备材料、哪几个月只剩等结果 —— 全部规则解析，可回到原文核对。
+        <div class="paper-card isolate overflow-hidden p-7 sm:p-9">
+          <span class="eyebrow">时间线</span>
+          <h2 class="mt-4 font-serif text-2xl leading-snug font-bold text-ink">
+            判定之外，还差一问：<br />什么时候申？
+          </h2>
+          <p class="mt-4 text-sm leading-[1.9] text-ink-2">
+            奖助学金不是全年都能申请。把 {{ totals?.policies ?? 32 }} 份政策里的时间节点按月份摊开，一眼看到哪几个月该准备材料、哪几个月只剩等结果 —— 全部规则解析，可回到原文核对。
           </p>
+          <RouterLink to="/calendar" class="btn-secondary mt-7 px-5 py-2.5 text-sm">
+            <AppIcon name="calendar" :size="15" />
+            打开申报日历
+            <AppIcon name="arrow-right" :size="14" />
+          </RouterLink>
+          <span
+            class="pointer-events-none absolute -right-3 -bottom-8 -z-10 font-serif text-[11rem] leading-none text-ink/[0.035] select-none dark:text-white/[0.03]"
+            aria-hidden="true"
+          >
+            历
+          </span>
         </div>
-        <RouterLink
-          to="/calendar"
-          class="inline-flex shrink-0 items-center gap-2 rounded-lg bg-invert dark:bg-surface-3 px-5 py-2.5 text-sm font-medium text-on-brand dark:text-ink transition hover:bg-brand-600"
-        >
-          <AppIcon name="calendar" :size="15" />
-          打开申报日历
-        </RouterLink>
       </div>
     </section>
 
-    <section class="mt-6 rounded-2xl border border-line bg-surface p-6">
-      <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div class="max-w-2xl">
-          <h2 class="flex items-center gap-2 text-base font-semibold text-ink">
-            <AppIcon name="sparkles" :size="16" class="text-brand-500" />
+    <!-- 技术底座 -->
+    <section class="mx-auto mt-8 max-w-6xl px-6 pb-20">
+      <div class="paper-card flex flex-col gap-6 p-7 sm:p-8 lg:flex-row lg:items-start lg:justify-between">
+        <div class="max-w-3xl">
+          <span class="eyebrow">技术底座</span>
+          <h2 class="mt-4 font-serif text-xl font-bold text-ink">
             建库期用大模型抽取，运行期各司其职
           </h2>
-          <p class="mt-2 text-sm leading-relaxed text-ink-2">
+          <p class="mt-3 text-sm leading-[1.85] text-ink-2">
             政策解析是最难的一步，交给 DeepSeek：一次调用把原文抽成条件树，抽取请求与响应全部留档在
-            <code class="rounded bg-surface-3 px-1 py-0.5 text-xs">docs/ai-log</code>，可审计、可复现。
-            运行期，AI 顾问（DeepSeek + 5 个工具）负责理解问题、检索原文、追问补充，RAG 用本地 bge-small-zh 向量，OCR 用本地 tesseract；
-            而资格结论永远回到本地规则引擎 —— 判定不联网、不消耗 token、结果稳定可复现。
+            <code class="mx-1 rounded bg-surface-3 px-1.5 py-0.5 text-xs">docs/ai-log</code>
+            ，可审计、可复现。运行期，AI 顾问（DeepSeek + 5 个工具）负责理解问题、检索原文、追问补充，RAG 用本地 bge-small-zh 向量，OCR 用本地 tesseract；而资格结论永远回到本地规则引擎 —— 判定不联网、不消耗 token、结果稳定可复现。
           </p>
         </div>
-        <div class="flex shrink-0 flex-wrap gap-2 text-xs text-muted">
-          <span v-for="stack in stacks" :key="stack" class="rounded-md bg-surface-3 px-2.5 py-1">{{ stack }}</span>
+        <div class="flex shrink-0 flex-wrap gap-2 lg:max-w-[15rem] lg:justify-end">
+          <span
+            v-for="stack in stacks"
+            :key="stack"
+            class="rounded-md border border-line-sub bg-surface-2 px-2.5 py-1 text-[11px] text-muted"
+          >
+            {{ stack }}
+          </span>
         </div>
       </div>
     </section>
-
   </div>
 </template>

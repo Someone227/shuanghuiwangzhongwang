@@ -224,7 +224,7 @@ async function locate(docRef: string, quote: string): Promise<void> {
 </script>
 
 <template>
-  <div class="mx-auto max-w-7xl px-6 py-8">
+  <div class="mx-auto max-w-7xl px-6 py-10">
     <RouterLink to="/policies" class="text-sm text-muted transition hover:text-brand-600">← 返回政策库</RouterLink>
 
     <!-- 加载中 -->
@@ -252,7 +252,7 @@ async function locate(docRef: string, quote: string): Promise<void> {
 
     <template v-else-if="policy">
       <!-- 政策信息 -->
-      <header class="mt-4 rounded-2xl border border-line bg-surface p-5">
+      <header class="paper-card mt-4 p-6">
         <div class="flex flex-wrap items-center gap-2">
           <span class="rounded-full border px-2.5 py-0.5 text-xs font-medium" :class="levelTone">{{ policy.level }}</span>
           <span class="rounded-full border border-line bg-surface-2 px-2.5 py-0.5 text-xs text-ink-2">{{ policy.category }}</span>
@@ -267,7 +267,7 @@ async function locate(docRef: string, quote: string): Promise<void> {
           </span>
         </div>
 
-        <h1 class="mt-3 text-2xl font-bold tracking-tight text-ink">{{ policy.title }}</h1>
+        <h1 class="mt-3 font-serif text-2xl font-bold tracking-tight text-ink sm:text-[1.7rem]">{{ policy.title }}</h1>
         <p class="mt-1.5 text-sm text-muted">
           发布单位：{{ policy.issuer }}
           <a
@@ -282,7 +282,7 @@ async function locate(docRef: string, quote: string): Promise<void> {
 
         <dl class="mt-4 flex flex-wrap gap-x-8 gap-y-2">
           <div v-for="item in stats" :key="item.label" class="flex items-baseline gap-1.5">
-            <dd class="text-lg font-semibold tabular-nums text-ink">{{ item.value }}</dd>
+            <dd class="numeral text-lg font-semibold text-ink">{{ item.value }}</dd>
             <dt class="text-xs text-faint">{{ item.label }}</dt>
           </div>
         </dl>
@@ -319,10 +319,10 @@ async function locate(docRef: string, quote: string): Promise<void> {
             </div>
             <ProfileForm v-model="profile" :fields="policy.fields" />
 
-            <div class="mt-4 rounded-xl border border-line bg-surface p-4">
+            <div class="paper-card mt-4 p-4">
               <button
                 type="button"
-                class="w-full rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-on-brand transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+                class="btn-primary w-full !py-2.5 disabled:cursor-not-allowed disabled:opacity-60"
                 :disabled="evaluating"
                 @click="runEvaluate"
               >
@@ -338,7 +338,7 @@ async function locate(docRef: string, quote: string): Promise<void> {
 
         <!-- 右：结果 / 原文 -->
         <div id="verdict-top" class="scroll-mt-20 lg:col-span-7">
-          <div class="mb-4 flex gap-1 rounded-xl border border-line bg-surface p-1">
+          <div class="paper-card mb-4 flex gap-1 p-1">
             <button
               type="button"
               class="flex-1 rounded-lg px-3 py-1.5 text-sm transition"
@@ -373,11 +373,11 @@ async function locate(docRef: string, quote: string): Promise<void> {
             >
               {{ trackError }}
             </p>
-            <div v-if="!result" class="rounded-2xl border border-dashed border-line-2 bg-surface p-10 text-center">
-              <span class="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
+            <div v-if="!result" class="paper-card border-dashed p-10 text-center">
+              <span class="icon-tile mx-auto">
                 <AppIcon name="shield" :size="22" />
               </span>
-              <p class="mt-3 text-base font-medium text-ink-2">还没有判定结果</p>
+              <p class="mt-3 font-serif text-base font-medium text-ink-2">还没有判定结果</p>
               <p class="mx-auto mt-2 max-w-sm text-sm text-muted">
                 左侧按政策字段填一下自己的情况，点「开始判定」，就能看到逐条结论、差在哪、以及每条对应的原文条款。
               </p>

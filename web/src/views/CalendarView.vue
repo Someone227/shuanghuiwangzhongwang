@@ -199,12 +199,10 @@ onMounted(load);
 
 <template>
   <div class="mx-auto max-w-6xl px-6 py-12">
-    <header class="max-w-3xl">
-      <span class="inline-flex items-center rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">
-        申报日历 · 把 {{ data?.stats.totalEvents || 60 }} 个时间节点排进一年
-      </span>
-      <h1 class="mt-4 text-3xl font-bold tracking-tight text-ink">一年里，哪几个月该动手准备</h1>
-      <p class="mt-3 text-sm leading-relaxed text-ink-2">
+    <header class="page-head max-w-3xl">
+      <p class="page-kicker">申报日历 · 把 {{ data?.stats.totalEvents || 60 }} 个时间节点排进一年</p>
+      <h1 class="page-title">一年里，哪几个月该动手准备</h1>
+      <p class="page-lead">
         奖助学金不是全年都能申。把每份政策原文里的时间约定（「每年 10 月 31 日前报送」「9 月 30 日前提出申请」）
         按月份摊开，就能提前知道几月该准备材料、几月只剩等结果。
         节点全部由规则解析得出，不调用大模型，可对照原文逐条核对。
@@ -240,21 +238,21 @@ onMounted(load);
     <template v-else-if="data">
       <!-- 统计条 -->
       <dl class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div class="rounded-2xl border border-line bg-surface px-5 py-4">
-          <dd class="text-2xl font-bold tabular-nums text-ink">{{ data.stats.monthsCovered }}</dd>
-          <dt class="mt-1 text-xs text-muted">个集中申报月</dt>
+        <div class="paper-card px-5 py-4">
+          <dd class="numeral text-2xl font-bold text-ink">{{ data.stats.monthsCovered }}</dd>
+          <dt class="mt-1.5 text-xs text-muted">个集中申报月</dt>
         </div>
-        <div class="rounded-2xl border border-line bg-surface px-5 py-4">
-          <dd class="text-2xl font-bold tabular-nums text-ink">{{ data.stats.totalEvents }}</dd>
-          <dt class="mt-1 text-xs text-muted">个时间节点</dt>
+        <div class="paper-card px-5 py-4">
+          <dd class="numeral text-2xl font-bold text-ink">{{ data.stats.totalEvents }}</dd>
+          <dt class="mt-1.5 text-xs text-muted">个时间节点</dt>
         </div>
-        <div class="rounded-2xl border border-line bg-surface px-5 py-4">
-          <dd class="text-2xl font-bold tabular-nums text-ink">{{ data.stats.policies }}</dd>
-          <dt class="mt-1 text-xs text-muted">份政策参与排期</dt>
+        <div class="paper-card px-5 py-4">
+          <dd class="numeral text-2xl font-bold text-ink">{{ data.stats.policies }}</dd>
+          <dt class="mt-1.5 text-xs text-muted">份政策参与排期</dt>
         </div>
-        <div class="rounded-2xl border border-line bg-surface px-5 py-4">
-          <dd class="text-2xl font-bold tabular-nums text-ink">{{ data.process.length }}</dd>
-          <dt class="mt-1 text-xs text-muted">条按受理进度计算的时限</dt>
+        <div class="paper-card px-5 py-4">
+          <dd class="numeral text-2xl font-bold text-ink">{{ data.process.length }}</dd>
+          <dt class="mt-1.5 text-xs text-muted">条按受理进度计算的时限</dt>
         </div>
       </dl>
 
@@ -265,12 +263,12 @@ onMounted(load);
           {{ currentMonth }} 月有 {{ monthHint.count }} 个节点：{{ monthHint.names }}{{ monthHint.count > 3 ? '等' : '' }}
         </span>
       </div>
-      <div v-else class="mt-4 rounded-2xl border border-line bg-surface px-5 py-3 text-sm text-muted">
+      <div v-else class="paper-card mt-4 px-5 py-3.5 text-sm text-muted">
         本月（{{ currentMonth }} 月）没有集中申报窗口，适合整理材料、核对学籍信息；下一个申报月在下方的日历里。
       </div>
 
       <!-- 筛选 -->
-      <div class="mt-6 flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div class="paper-card mt-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex flex-wrap gap-2">
           <button
             v-for="c in categories"
@@ -345,9 +343,9 @@ onMounted(load);
       </section>
 
       <!-- 选中月份详情 -->
-      <section class="mt-6 rounded-2xl border border-line bg-surface">
+      <section class="paper-card mt-6">
         <header class="flex flex-wrap items-center justify-between gap-2 border-b border-line-sub px-5 py-4">
-          <h2 class="text-base font-semibold text-ink">
+          <h2 class="font-serif text-base font-semibold text-ink">
             {{ activeMonth }} 月的申报节点
             <span class="ml-1 text-sm font-normal text-faint">共 {{ currentEvents.length }} 条</span>
           </h2>
@@ -399,11 +397,11 @@ onMounted(load);
 
       <!-- 非年度节点 -->
       <section v-if="nonAnnualGroups.length > 0" class="mt-8">
-        <h2 class="text-base font-semibold text-ink">不进日历的节点</h2>
+        <h2 class="font-serif text-lg font-semibold text-ink">不进日历的节点</h2>
         <p class="mt-1 text-sm text-muted">这几类时间不落在固定月份，但同样影响你什么时候能拿到钱。</p>
 
         <div class="mt-4 space-y-3">
-          <div v-for="group in nonAnnualGroups" :key="group.key" class="overflow-hidden rounded-2xl border border-line bg-surface">
+          <div v-for="group in nonAnnualGroups" :key="group.key" class="paper-card overflow-hidden">
             <button
               type="button"
               class="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition hover:bg-surface-2"

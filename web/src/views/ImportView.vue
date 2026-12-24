@@ -8,6 +8,7 @@
 import { onBeforeUnmount, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
+import AppIcon from '@/components/AppIcon.vue';
 import { isStaticMode } from '@/lib/api';
 import ocrDemoImage from '@/assets/ocr-demo-policy.png';
 import { OCR_SAMPLE } from '@/data/ocr-sample';
@@ -83,10 +84,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-3xl px-4 py-6 sm:px-6">
-    <header class="mb-4">
-      <h1 class="text-xl font-semibold tracking-tight">政策截图识别</h1>
-      <p class="mt-1 text-sm text-muted">
+  <div class="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+    <header class="page-head mb-5">
+      <p class="page-kicker">多模态入口 · 本地 OCR</p>
+      <h1 class="page-title">政策截图识别</h1>
+      <p class="page-lead">
         拍一张政策公告/截图，本地 OCR 出文字，再交给 AI 顾问判定。<span class="text-ink-2">识别在本机完成，不走付费视觉 API。</span>
       </p>
     </header>
@@ -98,7 +100,7 @@ onBeforeUnmount(() => {
       当前是在线演示版（纯静态无后端），上传识别需要服务端版；下面是 2026-12-24 服务端版对示例截图的一次真实识别记录。
     </div>
 
-    <section v-if="isStaticMode" class="mb-5 rounded-2xl border border-line bg-surface p-4">
+    <section v-if="isStaticMode" class="paper-card mb-5 p-5">
       <div class="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
         <span class="font-medium text-ink-2">在线演示版 · OCR 真实识别示例</span>
         <span>{{ OCR_SAMPLE.chars }} 字 · 置信度 {{ OCR_SAMPLE.confidence }} · {{ (OCR_SAMPLE.durationMs / 1000).toFixed(1) }} 秒</span>
@@ -113,13 +115,17 @@ onBeforeUnmount(() => {
     </section>
 
     <div
-      class="rounded-2xl border border-dashed border-line-2 bg-surface-2/50 p-6 text-center transition hover:border-brand-300"
+      class="paper-card border-dashed p-10 text-center transition hover:border-gold-400"
       :class="isStaticMode ? 'opacity-60' : 'cursor-pointer'"
       @click="!isStaticMode && pick()"
     >
       <input ref="fileInput" type="file" accept="image/*" class="hidden" :disabled="isStaticMode" @change="onFile" />
       <img v-if="previewUrl" :src="previewUrl" alt="待识别截图" class="mx-auto max-h-56 rounded-lg border border-line" />
-      <p v-else class="text-sm text-muted">点击选择政策截图（PNG / JPG / WEBP，≤5MB）</p>
+      <template v-else>
+        <span class="icon-tile mx-auto"><AppIcon name="upload" :size="20" /></span>
+        <p class="mt-3 text-sm font-medium text-ink-2">点击选择政策截图</p>
+        <p class="mt-1 text-xs text-faint">PNG / JPG / WEBP，≤5MB · 识别在本机服务端完成</p>
+      </template>
       <p v-if="file" class="mt-2 text-xs text-muted">{{ file.name }}</p>
     </div>
 
@@ -127,7 +133,7 @@ onBeforeUnmount(() => {
       <button
         type="button"
         :disabled="!file || busy || isStaticMode"
-        class="rounded-xl bg-brand-600 px-4 py-2 text-sm font-medium text-on-brand transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+        class="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
         @click="recognize"
       >
         {{ busy ? '识别中（首次约 10 秒）…' : '开始识别' }}
@@ -135,7 +141,7 @@ onBeforeUnmount(() => {
       <button
         v-if="text"
         type="button"
-        class="rounded-xl border border-line bg-surface px-4 py-2 text-sm text-ink-2 transition hover:border-brand-300 hover:text-brand-700"
+        class="btn-secondary"
         @click="askAdvisor"
       >
         用这段文字去问 AI 顾问
@@ -143,7 +149,7 @@ onBeforeUnmount(() => {
       <button
         v-if="text"
         type="button"
-        class="rounded-xl border border-line bg-surface px-4 py-2 text-sm text-ink-2 transition hover:border-brand-300 hover:text-brand-700"
+        class="btn-secondary"
         @click="copyText"
       >
         {{ copied ? '已复制' : '复制文本' }}
@@ -152,7 +158,7 @@ onBeforeUnmount(() => {
 
     <p v-if="error" class="mt-3 rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/20 dark:text-rose-300">{{ error }}</p>
 
-    <div v-if="text" class="mt-4 rounded-2xl border border-line bg-surface p-4">
+    <div v-if="text" class="paper-card mt-4 p-5">
       <div class="mb-2 flex items-center justify-between text-xs text-muted">
         <span>识别结果 · {{ chars }} 字 · 置信度 {{ confidence }}</span>
         <span>识别结果仅供检索，条款以原文为准</span>

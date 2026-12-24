@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 
-/** 站点主题：浅色 = E 青绿，深色 = C 午夜 AI */
+/** 站点主题：浅色 = 靛青朱印（宣纸底），深色 = 靛青墨色 */
 export type ThemeMode = 'light' | 'dark';
 
 const STORAGE_KEY = 'nengshenma:theme';

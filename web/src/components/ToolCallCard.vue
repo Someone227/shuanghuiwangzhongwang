@@ -88,7 +88,7 @@ function sourceClass(hit: PolicySearchHit): string {
 
 <template>
   <div
-    class="rounded-xl border px-3 py-2.5 text-xs shadow-sm transition"
+    class="rounded-xl border px-3 py-2.5 text-xs shadow-paper transition"
     :class="failed ? 'border-rose-200 bg-rose-50/60 dark:border-rose-900/60 dark:bg-rose-950/20' : 'border-line bg-surface'"
   >
     <div class="flex items-start gap-2.5">

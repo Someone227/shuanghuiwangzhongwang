@@ -251,15 +251,20 @@ onMounted(load);
   <div class="mx-auto max-w-6xl px-6 py-8">
     <RouterLink to="/policies" class="text-sm text-muted transition hover:text-brand-600">← 返回政策库</RouterLink>
 
+    <header class="page-head mt-5">
+      <p class="page-kicker">账号中心 · 数据与记录</p>
+      <h1 class="page-title">你的账号</h1>
+    </header>
+
     <!-- 账号信息 -->
-    <section class="mt-4 rounded-2xl border border-line bg-surface p-6">
+    <section class="paper-card mt-4 p-6">
       <div class="flex flex-wrap items-center gap-4">
-        <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-600 text-xl font-bold text-on-brand">
+        <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#264b77] font-serif text-xl font-bold text-[#fbf6ea] shadow-sm">
           {{ initial }}
         </span>
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-xl font-semibold text-ink">{{ currentUser?.displayName }}</h1>
+            <h2 class="font-serif text-xl font-semibold text-ink">{{ currentUser?.displayName }}</h2>
             <span
               class="rounded-full border px-2 py-0.5 text-xs"
               :class="currentUser?.role === 'demo' ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-line bg-surface-2 text-ink-2'"
@@ -273,7 +278,7 @@ onMounted(load);
         </div>
         <button
           type="button"
-          class="rounded-lg border border-line-2 px-4 py-2 text-sm text-ink-2 transition hover:bg-surface-2"
+          class="btn-secondary"
           @click="handleLogout"
         >
           退出登录
@@ -286,10 +291,10 @@ onMounted(load);
     </section>
 
     <!-- 统计条 -->
-    <section class="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-4">
-      <div v-for="item in stats" :key="item.label" class="bg-surface px-5 py-4">
+    <section class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div v-for="item in stats" :key="item.label" class="paper-card px-5 py-4">
         <div class="flex items-baseline gap-1">
-          <span class="font-mono text-2xl font-semibold tabular-nums text-ink">{{ item.value }}</span>
+          <span class="numeral text-2xl font-semibold text-ink">{{ item.value }}</span>
           <span v-if="item.unit" class="text-xs text-faint">{{ item.unit }}</span>
         </div>
         <div class="mt-1 text-xs font-medium text-ink-2">{{ item.label }}</div>
@@ -298,11 +303,11 @@ onMounted(load);
     </section>
 
     <!-- 我的申请 -->
-    <section class="mt-6 rounded-2xl border border-line bg-surface p-5">
+    <section class="paper-card mt-6 p-5">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
-            <h2 class="text-base font-semibold text-ink">我的申请</h2>
+            <h2 class="font-serif text-base font-semibold text-ink">我的申请</h2>
             <span v-if="applicationSummary.soon > 0" class="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs text-amber-700">
               {{ applicationSummary.soon }} 份 7 天内截止
             </span>
@@ -314,7 +319,7 @@ onMounted(load);
         </div>
         <RouterLink
           to="/applications"
-          class="shrink-0 rounded-lg border border-line-2 px-4 py-2 text-sm font-medium text-ink-2 transition hover:border-brand-400 hover:text-brand-700"
+          class="btn-secondary shrink-0"
         >
           {{ applicationSummary.total === 0 ? '去加入第一份申请' : '查看办理进度' }} →
         </RouterLink>
@@ -323,10 +328,10 @@ onMounted(load);
 
     <div class="mt-6 grid gap-6 lg:grid-cols-5">
       <!-- 未完成的填报 -->
-      <section class="rounded-2xl border border-line bg-surface lg:col-span-3">
+      <section class="paper-card overflow-hidden lg:col-span-3">
         <header class="flex flex-wrap items-center justify-between gap-2 border-b border-line-sub px-5 py-4">
           <div>
-            <h2 class="text-base font-semibold text-ink">填到一半的政策</h2>
+            <h2 class="font-serif text-base font-semibold text-ink">填到一半的政策</h2>
             <p class="mt-0.5 text-xs text-faint">只记录填了几项，不记录填了什么 · 换设备登录也能接着填</p>
           </div>
           <span v-if="progress.length > 0" class="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
@@ -388,10 +393,10 @@ onMounted(load);
       </section>
 
       <!-- 我的画像 -->
-      <section class="rounded-2xl border border-line bg-surface lg:col-span-2">
+      <section class="paper-card overflow-hidden lg:col-span-2">
         <header class="flex items-center justify-between border-b border-line-sub px-5 py-4">
           <div>
-            <h2 class="text-base font-semibold text-ink">我的画像</h2>
+            <h2 class="font-serif text-base font-semibold text-ink">我的画像</h2>
             <p class="mt-0.5 text-xs text-faint">存在本机浏览器，不上传</p>
           </div>
           <RouterLink to="/radar" class="text-xs font-medium text-brand-600 transition hover:text-brand-700">去更新 →</RouterLink>
@@ -403,16 +408,12 @@ onMounted(load);
           </span>
           <p class="text-sm text-muted">还没填过画像</p>
           <p class="mt-1 text-xs text-faint">填一次 26 项共性信息，就能一次看到 32 份政策的分层结论</p>
-          <RouterLink
-            to="/radar"
-            class="mt-4 inline-block rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-on-brand transition hover:bg-brand-700"
-            >开始做体检</RouterLink
-          >
+          <RouterLink to="/radar" class="btn-primary mt-4">开始做体检</RouterLink>
         </div>
 
         <div v-else class="px-5 py-4">
           <p class="text-xs text-faint">
-            已填 <span class="font-mono font-medium text-ink-2">{{ answeredCount }}</span> 项
+            已填 <span class="numeral font-medium text-ink-2">{{ answeredCount }}</span> 项
             <span class="mx-1 text-faint">/</span>
             {{ RADAR_SLOTS.length }} 项
           </p>
@@ -433,7 +434,7 @@ onMounted(load);
             <p v-if="radarError" class="mt-2 text-xs text-rose-600">{{ radarError }}</p>
             <div v-else-if="radar" class="mt-3 grid grid-cols-4 gap-2 text-center">
               <div v-for="cell in radarStats" :key="cell.label">
-                <div class="font-mono text-lg font-semibold tabular-nums" :class="cell.tone">{{ cell.value }}</div>
+                <div class="numeral text-lg font-semibold" :class="cell.tone">{{ cell.value }}</div>
                 <div class="mt-0.5 text-[11px] text-muted">{{ cell.label }}</div>
               </div>
             </div>
@@ -450,10 +451,10 @@ onMounted(load);
     </div>
 
     <!-- 判定记录 -->
-    <section class="mt-6 rounded-2xl border border-line bg-surface">
+    <section class="paper-card mt-6 overflow-hidden">
       <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line-sub px-5 py-4">
         <div>
-          <h2 class="text-base font-semibold text-ink">我的判定记录</h2>
+          <h2 class="font-serif text-base font-semibold text-ink">我的判定记录</h2>
           <p class="mt-0.5 text-xs text-faint">最多保留最近 20 条，按时间倒序 · 点一条可展开明细</p>
         </div>
         <div class="flex items-center gap-2">
@@ -491,11 +492,7 @@ onMounted(load);
         </span>
         <p class="text-sm text-muted">还没有判定记录</p>
         <p class="mt-1 text-xs text-faint">去政策库填一份自己的情况，判定后会自动记在这里</p>
-        <RouterLink
-          to="/policies"
-          class="mt-4 inline-block rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-on-brand transition hover:bg-brand-700"
-          >去选一份政策</RouterLink
-        >
+        <RouterLink to="/policies" class="btn-primary mt-4">去选一份政策</RouterLink>
       </div>
 
       <ul v-else class="divide-y divide-line-sub">
@@ -534,7 +531,7 @@ onMounted(load);
             <div class="mt-3 flex flex-wrap items-center gap-2">
               <RouterLink
                 :to="'/match/' + record.policyId"
-                class="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-medium text-on-brand transition hover:bg-brand-700"
+                class="btn-primary !px-3 !py-1.5 !text-xs"
                 >重新填写判定 →</RouterLink
               >
               <span class="text-[11px] text-faint">填写内容不留存，重新打开是空白表单</span>

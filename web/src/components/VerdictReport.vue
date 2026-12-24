@@ -92,7 +92,7 @@ function scrollTo(conditionId: string, docRef: string, quote: string): void {
       <div class="flex items-start justify-between gap-3">
         <div>
           <p class="text-xs font-medium tracking-wider opacity-70">判定结论</p>
-          <h2 class="mt-1 text-2xl font-bold">{{ overallTitle(result.overall) }}</h2>
+          <h2 class="mt-1 font-serif text-2xl font-bold">{{ overallTitle(result.overall) }}</h2>
         </div>
         <span class="verdict-seal shrink-0" :class="sealTone">{{ meta.label }}</span>
       </div>
@@ -132,7 +132,7 @@ function scrollTo(conditionId: string, docRef: string, quote: string): void {
 
     <!-- 逐条判定 -->
     <section class="space-y-3">
-      <h3 class="text-sm font-semibold tracking-wider text-faint uppercase">逐条判定</h3>
+      <h3 class="font-serif text-sm font-semibold tracking-wider text-faint uppercase">逐条判定</h3>
 
       <!-- 并列通道：先把「哪几条路能走通」摊开，再列出每组条件 -->
       <div v-if="channels.length" class="rounded-xl border border-brand-200 bg-brand-50/60 p-3.5">
@@ -162,11 +162,11 @@ function scrollTo(conditionId: string, docRef: string, quote: string): void {
       <article
         v-for="group in result.groups"
         :key="group.groupId"
-        class="overflow-hidden rounded-xl border border-line bg-surface"
+        class="paper-card overflow-hidden"
       >
-        <header class="flex items-center justify-between gap-3 border-b border-line-sub bg-surface-2/60 px-4 py-2.5">
+        <header class="flex items-center justify-between gap-3 border-b border-line-sub bg-surface-2/50 px-4 py-2.5">
           <div class="min-w-0">
-            <h4 class="truncate text-sm font-semibold text-ink">{{ group.name }}</h4>
+            <h4 class="truncate font-serif text-sm font-semibold text-ink">{{ group.name }}</h4>
             <p class="mt-0.5 text-xs text-faint">
               <span v-if="channelByGroup.get(group.groupId)" class="text-brand-600">
                 通道「{{ channelByGroup.get(group.groupId) }}」·
@@ -222,8 +222,8 @@ function scrollTo(conditionId: string, docRef: string, quote: string): void {
     </section>
 
     <!-- 材料清单 -->
-    <section v-if="policy.materials.length" class="rounded-xl border border-line bg-surface p-4">
-      <h3 class="text-sm font-semibold text-ink">材料清单</h3>
+    <section v-if="policy.materials.length" class="paper-card p-5">
+      <h3 class="font-serif text-sm font-semibold text-ink">材料清单</h3>
       <p v-if="result.missingMaterials.length" class="mt-1 text-xs text-rose-600">
         以下材料与未满足的条件相关，先确认这些：{{ result.missingMaterials.join('、') }}
       </p>
@@ -240,8 +240,8 @@ function scrollTo(conditionId: string, docRef: string, quote: string): void {
     </section>
 
     <!-- 时间节点 -->
-    <section v-if="policy.deadlines.length" class="rounded-xl border border-line bg-surface p-4">
-      <h3 class="text-sm font-semibold text-ink">时间节点</h3>
+    <section v-if="policy.deadlines.length" class="paper-card p-5">
+      <h3 class="font-serif text-sm font-semibold text-ink">时间节点</h3>
       <ol class="mt-3 space-y-2">
         <li v-for="deadline in policy.deadlines" :key="deadline.label" class="flex items-start gap-2 text-sm">
           <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true" />
@@ -256,7 +256,7 @@ function scrollTo(conditionId: string, docRef: string, quote: string): void {
 
     <!-- 下一步 -->
     <section v-if="result.nextSteps.length" class="rounded-xl border border-brand-200 bg-brand-50/50 p-4">
-      <h3 class="text-sm font-semibold text-brand-900">接下来做什么</h3>
+      <h3 class="font-serif text-sm font-semibold text-brand-900">接下来做什么</h3>
       <ul class="mt-2 space-y-1.5">
         <li v-for="(step, index) in result.nextSteps" :key="index" class="flex items-start gap-2 text-sm text-brand-900/80">
           <span class="mt-0.5 text-xs font-semibold text-brand-500">{{ index + 1 }}</span>
@@ -266,10 +266,10 @@ function scrollTo(conditionId: string, docRef: string, quote: string): void {
     </section>
 
     <!-- 加入申请：判定之后的动作，别让它停在「看结论」 -->
-    <section class="rounded-xl border border-line bg-surface p-4">
+    <section class="paper-card p-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
-          <h3 class="text-sm font-semibold text-ink">要办这件事，就在这里开工</h3>
+          <h3 class="font-serif text-sm font-semibold text-ink">要办这件事，就在这里开工</h3>
           <p class="mt-0.5 text-xs text-muted">
             把这份政策的材料清单与时间节点带到「我的申请」，勾材料、盯截止、推进到出结果。
           </p>
@@ -285,7 +285,7 @@ function scrollTo(conditionId: string, docRef: string, quote: string): void {
           v-else
           type="button"
           :disabled="tracking"
-          class="shrink-0 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-on-brand transition hover:bg-brand-700 disabled:opacity-60"
+          class="btn-primary shrink-0 !py-2 disabled:opacity-60"
           @click="emit('track')"
         >
           {{ tracking ? '正在加入…' : '加入我的申请' }}
