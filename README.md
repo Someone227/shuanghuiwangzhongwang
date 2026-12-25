@@ -3,7 +3,7 @@
 > **贴一份政策原文，30 秒知道自己够不够格。**
 > 逐条判定 · 差在哪 · 缺什么材料 · 每条结论都能点回原文
 
-[**在线演示**](https://someone227.github.io/shuanghuiwangzhongwang/) · [**作品介绍**](./docs/作品介绍文档.md) · [**技术文档（PDF · 30 页）**](./docs/能申吗-技术文档-v2.0.pdf) · [**评委快速验证**](#评委快速验证) · [**AI 协同记录**](./docs/ai-log/)
+[**在线演示**](https://someone227.github.io/shuanghuiwangzhongwang/) · [**演示视频**](https://www.bilibili.com/video/BV1RES3zYERv/) · [**作品介绍**](./docs/作品介绍文档.md) · [**技术文档（PDF · 30 页）**](./docs/能申吗-技术文档-v2.0.pdf) · [**评委快速验证**](#评委快速验证) · [**AI 协同记录**](./docs/ai-log/)
 
 ![首页](./docs/screenshots/home-light.png)
 
@@ -357,7 +357,7 @@ node tools/mcp-demo.mjs         # 真实 MCP stdio 客户端：initialize → to
 | AI 协同过程证据 | ✅ | [docs/ai-log/](./docs/ai-log/)、`review` 复核记录 |
 | API Key 不入库 | ✅ | `.env` 已被 `.gitignore` 排除，仓库只提供 `.env.example` |
 | 公网在线演示（加分项） | ✅ | <https://someone227.github.io/shuanghuiwangzhongwang/> |
-| 演示视频 5–8 分钟 · 1080p · 普通话 | ⏳ | 国赛版待录制（脚本见 [docs/video-script.md](./docs/video-script.md)）；省赛版存档：[BV147sd6vEzq](https://www.bilibili.com/video/BV147sd6vEzq/) |
+| 演示视频 5–8 分钟 · 1080p · 普通话 | ✅ | 国赛版：[BV1RES3zYERv](https://www.bilibili.com/video/BV1RES3zYERv/)（脚本见 [docs/video-script.md](./docs/video-script.md)）；省赛版存档：[BV147sd6vEzq](https://www.bilibili.com/video/BV147sd6vEzq/) |
 
 技术文档源文件在 `docs/tech-report/`（HTML 章节 + 构建脚本），可重新生成 PDF。
 
