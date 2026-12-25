@@ -3,7 +3,7 @@
 > **贴一份政策原文，30 秒知道自己够不够格。**
 > 逐条判定 · 差在哪 · 缺什么材料 · 每条结论都能点回原文
 
-[**在线演示**](https://someone227.github.io/shuanghuiwangzhongwang/) · [**技术文档（PDF · 30 页）**](./docs/能申吗-技术文档-v2.0.pdf) · [**评委快速验证**](#评委快速验证) · [**AI 协同记录**](./docs/ai-log/)
+[**在线演示**](https://someone227.github.io/shuanghuiwangzhongwang/) · [**作品介绍**](./docs/作品介绍文档.md) · [**技术文档（PDF · 30 页）**](./docs/能申吗-技术文档-v2.0.pdf) · [**评委快速验证**](#评委快速验证) · [**AI 协同记录**](./docs/ai-log/)
 
 ![首页](./docs/screenshots/home-light.png)
 
